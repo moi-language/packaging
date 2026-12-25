@@ -1,0 +1,35 @@
+package sdk
+import sdk.Format
+import moilang.library.io.Console
+import moilang.library.text.Strings
+
+func main(): int {
+    let format = Format()
+    let hosts = format.hosts()
+    if hosts.len() != 5 { return 1 }
+    let release = "1.0.0-preview.1"
+    let sha = "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef"
+    var records: string[] = []
+    var i = 0
+    while i < hosts.len() {
+        let host = hosts[i]
+        var suffix = ".tar.gz"
+        if Strings.startsWith(host,"windows-") { suffix = ".zip" }
+        if format.filename(release,host) != "moi-" + release + "-" + host + suffix { return 2 }
+        let paths = format.layout(release,host,["core/Result.moi","moislang.properties"])
+        if !Strings.contains(paths,"manifest.yaml\n") || Strings.contains(paths,"manifest.json") { return 3 }
+        records.push(host + " " + sha + " 1234")
+        i = i + 1
+    }
+    if !Strings.startsWith(format.catalog(release,records),"prerelease: true\nfiles:\n") { return 4 }
+    if format.catalog(release,[records[0],records[0]]) != "" { return 5 }
+    if format.catalog(release,["linux-x86_64 " + sha + " -1"]) != "" { return 6 }
+    if format.filename(release,"invalid") != "" { return 7 }
+    if format.version("../1.2.3") || format.version("0.01.0") || format.version("1.2.3-") { return 8 }
+    if format.safePath("a/../b") || format.safePath("/bad") || format.safePath("c:\\bad") { return 9 }
+    if format.inventory(["not-a-digest  LICENSE"],"  ") != "" { return 10 }
+    if format.inventory([sha + "  bin/moil"],"  ") != "  \"bin/moil\": \"" + sha + "\"\n" { return 11 }
+    if format.layout(release,hosts[0],["missing.moi"]) != "" { return 12 }
+    Console.printline("SDK YAML contracts passed")
+    return 0
+}

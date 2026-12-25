@@ -1,0 +1,44 @@
+name: SDK contracts
+on: [push, pull_request, workflow_dispatch]
+permissions:
+  contents: read
+jobs:
+  check:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - id: pins
+        run: |
+          for project in moil mpkg; do
+            sha=$(cat "$project.revision")
+            [[ "$sha" =~ ^[0-9a-f]{40}$ ]]
+            echo "$project=$sha" >> "$GITHUB_OUTPUT"
+          done
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          repository: moislang/moil
+          ref: ${{ steps.pins.outputs.moil }}
+          path: build/moil
+          persist-credentials: false
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          repository: moislang/mpkg
+          ref: ${{ steps.pins.outputs.mpkg }}
+          path: build/mpkg
+          persist-credentials: false
+      - name: Exercise the Moi format and project client independently
+        run: |
+          for script in scripts/*.sh mpkg moil.sh; do bash -n "$script"; done
+          mkdir build/cli
+          cd build/cli
+          bash ../../scripts/download.sh compiler 0.1.0-preview.10 linux-x86_64 e6fe73b0f0f00c5ca66ed1e797b3893bd8c3ca0be244937cf6206e5e0f6e3c2f
+          tar -xzf moil-*.tar.gz
+          cd ../..
+          export MOIL_LIBRARY_ROOT="$PWD/build/moil/bootstrap/library"
+          export PATH="$PWD/build/cli:$PATH"
+          moil run sdk/Tests.moi
+          moil build sdk/Main.moi -o build/sdk.mlbc
+          (cd build/mpkg && moil build Main.moi -o mpkg.mlbc)
+          moil build/sdk.mlbc run hosts

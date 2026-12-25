@@ -1,0 +1,180 @@
+package sdk
+import moilang.library.runtime.Runtime
+import moilang.library.text.Strings
+
+// The SDK format uses quoted ASCII identifiers and paths. No arbitrary
+// user input is interpolated into a YAML scalar or archive name.
+class Format {
+    public method split(data: int[], separator: int): string[] {
+        var result: string[] = []
+        var part: int[] = []
+        var i = 0
+        while i <= data.len() {
+            if i == data.len() || data[i] == separator {
+                if i < data.len() || part.len() > 0 { result.push(bytesText(part)) }
+                var empty: int[] = []
+                part = empty
+            } else { part.push(data[i]) }
+            i = i + 1
+        }
+        return result
+    }
+
+    public method lines(path: string): string[] {
+        return split(Runtime.readBytes(path),10)
+    }
+
+    public method hex(value: string, width: int): bool {
+        let data = textBytes(value)
+        if data.len() != width { return false }
+        var i = 0
+        while i < data.len() {
+            let ch = data[i]
+            if (ch < 48 || ch > 57) && (ch < 97 || ch > 102) { return false }
+            i = i + 1
+        }
+        return true
+    }
+
+    public method version(value: string): bool {
+        let data = textBytes(value)
+        if data.len() == 0 || data.len() > 80 { return false }
+        var suffix = false
+        var parts = 0
+        var count = 0
+        var first = 0
+        var numeric = true
+        var i = 0
+        while i <= data.len() {
+            if i == data.len() || data[i] == 46 || (!suffix && data[i] == 45) {
+                if count == 0 || (numeric && count > 1 && first == 48) { return false }
+                if !suffix { parts = parts + 1 }
+                if i < data.len() && data[i] == 45 {
+                    if parts != 3 { return false }
+                    suffix = true
+                }
+                count = 0
+                numeric = true
+            } else {
+                let ch = data[i]
+                if count == 0 { first = ch }
+                if ch < 48 || ch > 57 {
+                    if !suffix || !(ch == 45 || (ch >= 65 && ch <= 90) || (ch >= 97 && ch <= 122)) { return false }
+                    numeric = false
+                }
+                count = count + 1
+            }
+            i = i + 1
+        }
+        return parts == 3
+    }
+
+    public method hosts(): string[] {
+        return ["darwin-aarch64","darwin-x86_64","linux-x86_64","windows-aarch64","windows-x86_64"]
+    }
+
+    public method filename(release: string, host: string): string {
+        if !version(release) { return "" }
+        let supported = hosts()
+        var i = 0
+        while i < supported.len() {
+            if supported[i] == host {
+                let prefix = "moi-" + release + "-" + host
+                if Strings.startsWith(host,"windows-") { return prefix + ".zip" }
+                return prefix + ".tar.gz"
+            }
+            i = i + 1
+        }
+        return ""
+    }
+
+    public method safePath(path: string): bool {
+        let data = textBytes(path)
+        if data.len() == 0 || data.len() > 512 { return false }
+        var count = 0
+        var i = 0
+        while i < data.len() {
+            let ch = data[i]
+            if ch == 47 {
+                if count == 0 || data[i - 1] == 46 { return false }
+                count = 0
+            } else {
+                let letter = (ch >= 65 && ch <= 90) || (ch >= 97 && ch <= 122)
+                if !letter && (ch < 48 || ch > 57) && ch != 95 && ch != 46 && ch != 45 { return false }
+                if count == 0 && (ch == 45 || ch == 46) { return false }
+                count = count + 1
+            }
+            i = i + 1
+        }
+        return count > 0 && data[data.len() - 1] != 46
+    }
+
+    public method layout(release: string, host: string, sources: string[]): string {
+        if filename(release,host) == "" || sources.len() == 0 { return "" }
+        let prefix = "bin/moil-dist/" + release + "/"
+        var list = "VERSION\nREADME.md\nLICENSE\nNOTICE\nknown-limitations.md\nsupported-subset.md\n"
+        list = list + "doc/mpkg/LICENSE\ndoc/mpkg/NOTICE\ndoc/mpkg/README.md\nlibexec/mpkg/mpkg.mlbc\n"
+        if Strings.startsWith(host,"windows-") {
+            list = list + "bin/moil.exe\nbin/moil.ps1\nbin/mpkg.cmd\nlibexec/mpkg/mpkg.ps1\n" + prefix + "moil-core.exe\n"
+        } else { list = list + "bin/moil\nbin/mpkg\n" + prefix + "moil-core\n" }
+        list = list + prefix + "manifest.yaml\n"
+        var i = 0
+        var properties = false
+        while i < sources.len() {
+            let path = sources[i]
+            if !safePath(path) { return "" }
+            if path == "moislang.properties" { properties = true }
+            else if !Strings.endsWith(path,".moi") { return "" }
+            list = list + prefix + "library/" + path + "\n"
+            i = i + 1
+        }
+        if !properties { return "" }
+        return list
+    }
+
+    public method inventory(rows: string[], pad: string): string {
+        var result = ""
+        var i = 0
+        while i < rows.len() {
+            let pair = split(textBytes(rows[i]),32)
+            if pair.len() != 3 || pair[1] != "" || !hex(pair[0],64) || !safePath(pair[2]) { return "" }
+            result = result + pad + "\"" + pair[2] + "\": \"" + pair[0] + "\"\n"
+            i = i + 1
+        }
+        return result
+    }
+
+    public method catalog(release: string, rows: string[]): string {
+        if rows.len() == 0 || rows.len() > 5 { return "" }
+        var result = "prerelease: false\nfiles:\n"
+        if Strings.contains(release,"-") { result = "prerelease: true\nfiles:\n" }
+        var i = 0
+        var seen: string[] = []
+        while i < rows.len() {
+            let fields = split(textBytes(rows[i]),32)
+            if fields.len() != 3 || !hex(fields[1],64) { return "" }
+            let host = fields[0]
+            let name = filename(release,host)
+            if name == "" { return "" }
+            var j = 0
+            while j < seen.len() {
+                if seen[j] == host { return "" }
+                j = j + 1
+            }
+            seen.push(host)
+            let size = textBytes(fields[2])
+            if size.len() == 0 || size.len() > 9 || size[0] == 48 { return "" }
+            j = 0
+            while j < size.len() {
+                if size[j] < 48 || size[j] > 57 { return "" }
+                j = j + 1
+            }
+            let pair = split(textBytes(host),45)
+            result = result + "  - filename: \"" + name + "\"\n    kind: sdk\n    os: " + pair[0]
+            result = result + "\n    arch: " + pair[1] + "\n    size: " + fields[2]
+            result = result + "\n    sha256: \"" + fields[1] + "\"\n"
+            i = i + 1
+        }
+        return result
+    }
+}

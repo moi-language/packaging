@@ -1,0 +1,79 @@
+#!/bin/bash
+# The VM cannot spawn a compiler. Read only the command sequence emitted by
+# the Moi YAML writer, without evaluating shell syntax or splitting arguments.
+set -eu
+bin=$(CDPATH= cd -P "$(dirname "$0")" && pwd)
+client=("$bin/moil" "$bin/../libexec/mpkg/mpkg.mlbc" run)
+# The VM resolves dependencies and asks for individual missing objects.
+# Keep the mirror private to this invocation and never proxy writes.
+invoke_client() (
+    unset MPKG_VM_MIRROR
+    case "${1-}" in
+        add|fetch|update|search|metadata|build|run|test|check) ;;
+        *) exec "${client[@]}" "$@" ;;
+    esac
+    url=${MOIL_REGISTRY:-https://pub-aad4f2f2b08d47fe9c3ea1c04b421152.r2.dev/v1}
+    case "$url" in https://*|http://127.0.0.1:*|http://localhost:*) ;; *) exec "${client[@]}" "$@" ;; esac
+    mirror=$(mktemp -d)
+    trap 'rm -rf -- "$mirror"' EXIT
+    export MPKG_VM_MIRROR=$mirror
+    while :; do
+        status=0
+        "${client[@]}" "$@" >"$mirror/log" || status=$?
+        if [ "$status" != 1 ] || [ ! -f "$mirror/request" ]; then
+            cat "$mirror/log"
+            exit "$status"
+        fi
+        key=$(cat "$mirror/request")
+        rm "$mirror/request"
+        [[ $key == index || $key =~ ^\.moil-[0-9a-f]{64}-[A-Za-z_][A-Za-z_0-9]{0,95}\.moipkg$ ]] || exit 1
+        [ ! -e "$mirror/$key" ] || exit 1
+        curl -q -fsS --globoff --max-time 30 --max-filesize 2097152 \
+            --output "$mirror/$key" --url "${url%/}/$key"
+    done
+)
+case "${1-}" in
+    new)
+        if [ "$#" = 2 ]; then
+            "${client[@]}" new --validate "$2"
+            mkdir -- "$2"
+            cd "./$2"
+            exec "${client[@]}" init "$2"
+        fi ;;
+    build|check|run|test)
+        for arg in "$@"; do
+            case "$arg" in
+                --) break ;;
+                --plan) invoke_client "$@"; exit $? ;;
+            esac
+        done
+        command=$1
+        shift
+        plan=$(invoke_client "$command" --plan "$@") || {
+            status=$?
+            printf '%s\n' "$plan" >&2
+            exit "$status"
+        }
+        invalid() { echo "mpkg: invalid YAML plan" >&2; exit 1; }
+        exec 3<<<"$plan"
+        IFS= read -r first <&3 && [ "$first" = 'formatVersion: 1' ] || invalid
+        IFS= read -r second <&3 && [ "$second" = 'commands:' ] || invalid
+        active=false
+        while IFS= read -r line <&3; do
+            case "$line" in
+                "  - - \"$command\"")
+                    if "$active"; then "$bin/moil" "${argv[@]}" 3<&-; fi
+                    active=true
+                    argv=("$command") ;;
+                '    - "'*'"')
+                    "$active" || invalid
+                    value=${line#*\"}
+                    printf -v arg '%b' "${value%\"}"
+                    argv+=("$arg") ;;
+                *) invalid ;;
+            esac
+        done
+        "$active" || invalid
+        exec "$bin/moil" "${argv[@]}" 3<&- ;;
+esac
+invoke_client "$@"
