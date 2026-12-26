@@ -1,7 +1,7 @@
 package sdk
 import sdk.Format
 import moilang.library.io.Console
-import moilang.library.runtime.Runtime
+import moilang.library.runtime.files.Files
 import moilang.library.runtime.process.ProcessArguments
 import moilang.library.text.Strings
 import moilang.library.serialization.json.JsonDocument
@@ -9,7 +9,7 @@ import moilang.library.serialization.json.JsonDocument
 // The standalone CLI stage supplies a lexical inventory. Copy only validated
 // module paths and call identifiers into the YAML for the embedded compiler.
 func intrinsics(format: Format): string {
-    let doc = JsonDocument(Runtime.readBytes("stage-input"))
+    let doc = JsonDocument(Files.readBytes("stage-input"))
     if !doc.canBuild() { return "" }
     var i = 1
     while i < doc.count() - 1 {
@@ -62,32 +62,32 @@ func execute(args: string[]): bool {
         "\"\nmpkgRevision: \"" + client + "\"\nlibraryVersion: \"" + library + "\"\n"
     if action == "index" {
         let files = format.catalog(version,format.lines("archives"))
-        return files != "" && Runtime.writeText("catalog.yaml",header + files)
+        return files != "" && Files.writeText("catalog.yaml",header + files)
     }
     let file = format.filename(version,host)
     if file == "" { return false }
     if action == "layout" {
         let layout = format.layout(version,host,format.lines("sources"))
-        if layout == "" || !Runtime.writeText("layout",layout) { return false }
-        if !Runtime.writeText("VERSION","moi" + version + "\n") { return false }
+        if layout == "" || !Files.writeText("layout",layout) { return false }
+        if !Files.writeText("VERSION","moi" + version + "\n") { return false }
         Console.printline(file)
         return true
     }
     if action == "compiler" {
-        let core = Strings.trimAscii(Runtime.readText("core-sha"))
+        let core = Strings.trimAscii(Files.readText("core-sha"))
         let calls = intrinsics(format)
         let sources = format.inventory(format.lines("library-hashes"),"  ")
         if !format.hex(core,64) || sources == "" || calls == "" { return false }
         let data = "schemaVersion: 1\ncompilerVersion: \"" + version + "\"\ncompilerSha256: \"" + core +
             "\"\nhost: \"" + host + "\"\nlibraryVersion: \"" + library +
             "\"\nrootPackage: moilang.library\ndirectIntrinsics:\n" + calls + "sources:\n" + sources
-        return Runtime.writeText("compiler.yaml",data)
+        return Files.writeText("compiler.yaml",data)
     }
     if action == "manifest" {
         let files = format.inventory(format.lines("hashes"),"  ")
         if files == "" { return false }
         let data = header + "kind: sdk\nhost: \"" + host + "\"\nfiles:\n" + files
-        return Runtime.writeText("manifest.yaml",data)
+        return Files.writeText("manifest.yaml",data)
     }
     return false
 }

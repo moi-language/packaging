@@ -1,5 +1,5 @@
 package sdk
-import moilang.library.runtime.Runtime
+import moilang.library.runtime.files.Files
 import moilang.library.text.Strings
 
 // The SDK format uses quoted ASCII identifiers and paths. No arbitrary
@@ -21,7 +21,7 @@ class Format {
     }
 
     public method lines(path: string): string[] {
-        return split(Runtime.readBytes(path),10)
+        return split(Files.readBytes(path),10)
     }
 
     public method hex(value: string, width: int): bool {
