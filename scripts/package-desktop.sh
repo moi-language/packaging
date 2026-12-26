@@ -1,0 +1,107 @@
+#!/usr/bin/env bash
+# Input is a verified, extracted Moi SDK. Run on the target host.
+set -euo pipefail
+sdk=$(cd "$1" && pwd)
+version=$2
+[[ $version =~ ^[0-9]+\.[0-9]+\.[0-9]+(-[a-zA-Z0-9.-]+)?$ ]]
+mkdir -p "$3"
+out=$(cd "$3" && pwd)
+work=$(mktemp -d)
+trap 'rm -rf "$work"' EXIT
+cd "$work"
+test "$(cat "$sdk/VERSION")" = "moi$version"
+test -x "$sdk/bin/moil" && test -x "$sdk/bin/mpkg"
+case "$(uname -s)-$(uname -m)" in
+  Darwin-*)
+    arch=$(uname -m)
+    app=Moilang.app/Contents
+    mkdir -p "$app/MacOS" "$app/Resources"
+    cp -R "$sdk" "$app/Resources/moi"
+    cat > "$app/Info.plist" <<EOF
+<?xml version="1.0" encoding="UTF-8"?>
+<plist version="1.0"><dict>
+<key>CFBundleIdentifier</key><string>org.moislang.sdk</string>
+<key>CFBundleName</key><string>Moilang</string>
+<key>CFBundlePackageType</key><string>APPL</string>
+<key>CFBundleExecutable</key><string>Moilang</string>
+<key>CFBundleShortVersionString</key><string>${version%%-*}</string>
+<key>CFBundleVersion</key><string>${version%%-*}</string>
+<key>LSUIElement</key><true/>
+</dict></plist>
+EOF
+    cat > "$app/MacOS/Moilang" <<'EOF'
+#!/bin/sh
+set -eu
+resources=$(CDPATH= cd "$(dirname "$0")/../Resources" && pwd)
+if [ "$#" -eq 0 ]; then exec /usr/bin/open -a Terminal "$resources/Moilang.command"; fi
+case "$1" in
+  mpkg|moil) tool=$1; shift; exec "$resources/moi/bin/$tool" "$@" ;;
+  *) exec "$resources/moi/bin/moil" "$@" ;;
+esac
+EOF
+    cat > "$app/Resources/Moilang.command" <<'EOF'
+#!/bin/sh
+set -eu
+export PATH="$(CDPATH= cd "$(dirname "$0")" && pwd)/moi/bin:$PATH"
+cd "$HOME"
+moil --version
+echo 'Type moil --help or mpkg --help to get started.'
+exec /bin/zsh -f -i
+EOF
+    chmod 755 "$app/MacOS/Moilang" "$app/Resources/Moilang.command"
+    plutil -lint "$app/Info.plist"
+    "$app/MacOS/Moilang" moil --version
+    "$app/MacOS/Moilang" mpkg --help
+    mkdir volume
+    mv Moilang.app volume/
+    ln -s /Applications volume/Applications
+    image="$out/Moilang-$version-macOS-$arch.dmg"
+    hdiutil create -quiet -volname Moilang -srcfolder volume -format UDZO "$image"
+    hdiutil verify "$image"
+    mkdir mount
+    hdiutil attach -readonly -nobrowse -mountpoint "$PWD/mount" "$image"
+    trap 'hdiutil detach "$PWD/mount"; rm -rf "$work"' EXIT
+    "mount/$app/MacOS/Moilang" moil --version
+    "mount/$app/MacOS/Moilang" mpkg --help
+    hdiutil detach "$PWD/mount"
+    trap 'rm -rf "$work"' EXIT
+    ;;
+  Linux-x86_64)
+    mkdir AppDir
+    cp -R "$sdk" AppDir/moi
+    cat > AppDir/AppRun <<'EOF'
+#!/bin/sh
+set -eu
+case "${1:-}" in
+  mpkg|moil) tool=$1; shift ;;
+  '') echo 'Usage: Moilang.AppImage {moil|mpkg} [arguments...]'; exit 0 ;;
+  *) tool=moil ;;
+esac
+exec "$APPDIR/moi/bin/$tool" "$@"
+EOF
+    chmod 755 AppDir/AppRun
+    cat > AppDir/moilang.desktop <<'EOF'
+[Desktop Entry]
+Type=Application
+Name=Moilang
+Exec=AppRun
+Icon=moilang
+Categories=Development;
+Terminal=true
+EOF
+    cat > AppDir/moilang.svg <<'EOF'
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><rect width="64" height="64" rx="14" fill="#10344a"/><path d="M14 48V16L32 36L50 16V48" fill="none" stroke="#60ebc6" stroke-width="7"/></svg>
+EOF
+    ln -s moilang.svg AppDir/.DirIcon
+    curl --proto '=https' --proto-redir '=https' -fsSL --retry 3 -H 'Accept: application/octet-stream' \
+      https://api.github.com/repos/AppImage/type2-runtime/releases/assets/657374641 -o runtime
+    echo '617aa77314d57c8b8e4fae9c3f0b35af7b30d5529cb69e98f64f92510ed98a46  runtime' | sha256sum -c -
+    mksquashfs AppDir filesystem -root-owned -noappend -comp gzip
+    image="$out/Moilang-$version-linux-x86_64.AppImage"
+    cat runtime filesystem > "$image"
+    chmod 755 "$image"
+    "$image" --appimage-extract-and-run moil --version
+    "$image" --appimage-extract-and-run mpkg --help
+    ;;
+  *) echo 'Unsupported desktop host' >&2; exit 1 ;;
+esac

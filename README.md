@@ -1,6 +1,16 @@
 # Moi packaging
 
-## Install a packaged SDK
+## Download moil and mpkg
+
+Choose an installer from [GitHub Releases](https://github.com/moislang/packaging/releases).
+The [installation guide](desktop.md) covers Windows MSI and WinGet,
+Moilang.app on a macOS disk image, and Linux AppImage. Each contains the full SDK.
+
+Maintainers can run the **Moilang desktop downloads** workflow on main
+with the SDK version from a published Moil release. It verifies GitHub
+asset digests, tests both commands and publishes the native downloads.
+
+## Install a packaged SDK archive
 
 Choose a matching SDK archive and obtain its SHA-256 from a trusted source.
 Run `sh install.sh "$archive" "$sha256" "$HOME/.local/moi"` for a tar.gz

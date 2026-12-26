@@ -1,0 +1,23 @@
+<Wix xmlns="http://wixtoolset.org/schemas/v4/wxs">
+  <Package Name="Moilang SDK" Manufacturer="Moislang" Language="1033"
+           Version="$(var.Version)" Scope="perMachine"
+           UpgradeCode="{7140839C-9BDD-4409-BFA5-E4063EA41398}">
+    <MajorUpgrade DowngradeErrorMessage="A newer Moilang SDK is installed." />
+    <MediaTemplate EmbedCab="yes" />
+    <StandardDirectory Id="ProgramFiles64Folder">
+      <Directory Id="Moislang" Name="Moislang">
+        <Directory Id="InstallDir" Name="SDK">
+          <Directory Id="BinDir" Name="bin" />
+        </Directory>
+      </Directory>
+    </StandardDirectory>
+    <ComponentGroup Id="Sdk">
+      <Files Include="$(var.SourceDir)\**" Directory="InstallDir" />
+      <Component Id="PathEntry" Directory="InstallDir" Guid="{4C87DB33-F537-49B4-A6B8-1510D3C9B26C}">
+        <Environment Id="SdkPath" Name="PATH" Value="[BinDir]" Action="set" Part="last" System="yes" Permanent="no" />
+        <RegistryValue Root="HKLM" Key="Software\Moislang\SDK" Name="InstallDir" Value="[InstallDir]" Type="string" KeyPath="yes" />
+      </Component>
+    </ComponentGroup>
+    <Feature Id="Main"><ComponentGroupRef Id="Sdk" /></Feature>
+  </Package>
+</Wix>

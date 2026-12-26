@@ -1,0 +1,111 @@
+name: Moilang desktop downloads
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: Released Moi SDK version without the leading v
+        required: true
+        type: string
+
+permissions:
+  contents: read
+env:
+  VERSION: ${{ inputs.version }}
+concurrency: desktop-${{ inputs.version }}
+
+jobs:
+  package:
+    if: github.ref == 'refs/heads/main'
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - host: linux-x86_64
+            runner: ubuntu-24.04
+          - host: darwin-x86_64
+            runner: macos-15-intel
+          - host: darwin-aarch64
+            runner: macos-26
+          - host: windows-x86_64
+            runner: windows-2025
+            arch: x64
+          - host: windows-aarch64
+            runner: windows-11-arm
+            arch: arm64
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 20
+    env:
+      HOST: ${{ matrix.host }}
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Fetch the exact SDK and verify its release digest
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          [[ $VERSION =~ ^[0-9]+\.[0-9]+\.[0-9]+(-preview\.[0-9]+)?$ ]]
+          suffix=tar.gz
+          if [[ $HOST == windows-* ]]; then suffix=zip; fi
+          file="moi-$VERSION-$HOST.$suffix"
+          repo=moislang/moil
+          sha=$(gh release view "v$VERSION" -R "$repo" --json assets --jq ".assets[] | select(.name == \"$file\") | .digest")
+          [[ $sha =~ ^sha256:[a-f0-9]{64}$ ]]
+          gh release download "v$VERSION" -R "$repo" -p "$file"
+          if command -v sha256sum >/dev/null; then sum=$(sha256sum < "$file"); else sum=$(shasum -a 256 < "$file"); fi
+          [[ ${sum%% *} == ${sha#sha256:} ]]
+          mkdir dist
+          if [[ $suffix == zip ]]; then unzip -q "$file"; else tar -xzf "$file"; fi
+      - if: runner.os == 'Linux'
+        run: sudo apt-get update -qq && sudo apt-get install -y squashfs-tools
+      - if: runner.os != 'Windows'
+        run: bash scripts/package-desktop.sh moi "$VERSION" dist
+      - if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          dotnet tool install --global wix --version 5.0.2
+          if ($LASTEXITCODE) { throw 'WiX installation failed' }
+          ./scripts/package-windows.ps1 -Sdk moi -Version $env:VERSION -OutDir "$PWD/dist" -Architecture ${{ matrix.arch }} -TestInstall
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: desktop-${{ matrix.host }}
+          path: |
+            dist/*.msi
+            dist/*.AppImage
+            dist/*.dmg
+          if-no-files-found: error
+
+  publish:
+    needs: package
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          pattern: desktop-*
+          merge-multiple: true
+          path: dist
+      - name: Generate WinGet manifests
+        shell: pwsh
+        run: ./scripts/winget.ps1 -Version $env:VERSION -OutDir "$PWD/dist"
+      - name: Publish verified platform downloads
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          cd dist
+          for target in linux-x86_64.AppImage macOS-arm64.dmg macOS-x86_64.dmg windows-x64.msi windows-arm64.msi; do
+            test -s "Moilang-$VERSION-$target"
+          done
+          sha256sum Moilang-* Moislang.SDK-*.yaml > SHA256SUMS
+          flags=()
+          if [[ $VERSION == *-* ]]; then flags+=(--prerelease); fi
+          gh release create "v$VERSION" -R "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" \
+            --title "Moilang SDK $VERSION" --notes-file ../desktop.md "${flags[@]}" \
+            Moilang-* Moislang.SDK-*.yaml SHA256SUMS
