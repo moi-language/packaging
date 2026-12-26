@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # Input is a verified, extracted Moi SDK. Run on the target host.
 set -euo pipefail
+root=$(cd "$(dirname "$0")/.." && pwd)
 sdk=$(cd "$1" && pwd)
 version=$2
 [[ $version =~ ^[0-9]+\.[0-9]+\.[0-9]+(-[a-zA-Z0-9.-]+)?$ ]]
@@ -21,6 +22,7 @@ case "$(uname -s)-$(uname -m)" in
 <?xml version="1.0" encoding="UTF-8"?>
 <plist version="1.0"><dict>
 <key>CFBundleIdentifier</key><string>org.moislang.sdk</string>
+<key>CFBundleIconFile</key><string>Moi.icns</string>
 <key>CFBundleName</key><string>Moilang</string>
 <key>CFBundlePackageType</key><string>APPL</string>
 <key>CFBundleExecutable</key><string>Moilang</string>
@@ -49,18 +51,23 @@ echo 'Type moil --help or mpkg --help to get started.'
 exec /bin/zsh -f -i
 EOF
     chmod 755 "$app/MacOS/Moilang" "$app/Resources/Moilang.command"
+    swift "$root/macos/Artwork.swift" "$root/macos/mark.svg" "$version"
+    iconutil -c icns Moi.iconset -o Moi.icns
+    cp Moi.icns "$app/Resources/"
+    tiffutil -cathidpicheck Background.png Background@2x.png -out Background.tiff
     plutil -lint "$app/Info.plist"
     "$app/MacOS/Moilang" moil --version
     "$app/MacOS/Moilang" mpkg --help
-    mkdir volume
-    mv Moilang.app volume/
-    ln -s /Applications volume/Applications
+    python3 -m venv tools
+    tools/bin/python -m pip install --disable-pip-version-check --only-binary=:all: \
+      --require-hashes -r "$root/macos/requirements.txt"
     image="$out/Moilang-$version-macOS-$arch.dmg"
-    hdiutil create -quiet -volname Moilang -srcfolder volume -format UDZO "$image"
+    tools/bin/dmgbuild -s "$root/macos/layout.py" Moilang "$image"
     hdiutil verify "$image"
     mkdir mount
     hdiutil attach -readonly -nobrowse -mountpoint "$PWD/mount" "$image"
     trap 'hdiutil detach "$PWD/mount"; rm -rf "$work"' EXIT
+    tools/bin/python "$root/macos/verify.py" mount
     "mount/$app/MacOS/Moilang" moil --version
     "mount/$app/MacOS/Moilang" mpkg --help
     hdiutil detach "$PWD/mount"
