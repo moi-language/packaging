@@ -57,7 +57,7 @@ jobs:
           if command -v sha256sum >/dev/null; then sum=$(sha256sum < "$file"); else sum=$(shasum -a 256 < "$file"); fi
           [[ ${sum%% *} == ${sha#sha256:} ]]
           mkdir dist
-          if [[ $suffix == zip ]]; then unzip -q "$file"; else tar -xzf "$file"; fi
+          if [[ $suffix != zip ]]; then tar -xzf "$file"; fi
       - if: runner.os == 'Linux'
         run: sudo apt-get update -qq && sudo apt-get install -y squashfs-tools
       - if: runner.os != 'Windows'
@@ -65,9 +65,10 @@ jobs:
       - if: runner.os == 'Windows'
         shell: pwsh
         run: |
+          Expand-Archive -LiteralPath "moi-$env:VERSION-$env:HOST.zip" -DestinationPath "$PWD/sdk"
           dotnet tool install --global wix --version 5.0.2
           if ($LASTEXITCODE) { throw 'WiX installation failed' }
-          ./scripts/package-windows.ps1 -Sdk moi -Version $env:VERSION -OutDir "$PWD/dist" -Architecture ${{ matrix.arch }} -TestInstall
+          ./scripts/package-windows.ps1 -Sdk "$PWD/sdk/moi" -Version $env:VERSION -OutDir "$PWD/dist" -Architecture ${{ matrix.arch }} -TestInstall
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
           name: desktop-${{ matrix.host }}
