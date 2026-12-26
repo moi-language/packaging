@@ -1,0 +1,62 @@
+name: Test Moil candidate with packaging
+on:
+  workflow_call:
+    inputs:
+      version:
+        required: true
+        type: string
+      revision:
+        description: Immutable packaging test revision
+        required: true
+        type: string
+    outputs:
+      digest:
+        description: SHA-256 of the tested CLI archive
+        value: ${{ jobs.contracts.outputs.digest }}
+
+permissions:
+  contents: read
+
+jobs:
+  contracts:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    outputs:
+      digest: ${{ steps.verify.outputs.digest }}
+    steps:
+      - name: Validate candidate coordinates
+        env:
+          VERSION: ${{ inputs.version }}
+          REVISION: ${{ inputs.revision }}
+        run: |
+          [[ "$VERSION" =~ ^[0-9]+[.][0-9]+[.][0-9]+(-[0-9A-Za-z.-]+)?$ ]]
+          [[ "$REVISION" =~ ^[0-9a-f]{40}$ ]]
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          repository: moislang/packaging
+          ref: ${{ inputs.revision }}
+          persist-credentials: false
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
+        with:
+          name: moil-cli-linux-x86_64
+          path: dist
+      - id: verify
+        name: Verify the archive and executable version
+        env:
+          VERSION: ${{ inputs.version }}
+        run: |
+          set -euo pipefail
+          archive="dist/moil-$VERSION-linux-x86_64.tar.gz"
+          digest=$(sha256sum "$archive" | cut -d' ' -f1)
+          test "$(cat "$archive.sha256")" = "$digest  $archive"
+          mkdir "$RUNNER_TEMP/candidate"
+          tar -xzf "$archive" -C "$RUNNER_TEMP/candidate"
+          test "$("$RUNNER_TEMP/candidate/moil" --version)" = "moil $VERSION"
+          echo "digest=$digest" >> "$GITHUB_OUTPUT"
+      - name: Exercise packaging with the candidate
+        run: |
+          set -euo pipefail
+          cli="$RUNNER_TEMP/candidate/moil"
+          "$cli" run sdk/Tests.moi
+          "$cli" build sdk/Main.moi -o "$RUNNER_TEMP/sdk.mlbc"
+          "$cli" "$RUNNER_TEMP/sdk.mlbc" run hosts
