@@ -1,5 +1,17 @@
 # Moi packaging
 
+## Install a packaged SDK
+
+Choose a matching SDK archive and obtain its SHA-256 from a trusted source.
+Run `sh install.sh "$archive" "$sha256" "$HOME/.local/moi"` for a tar.gz
+or `.\install.ps1 -Archive $archive -Sha256 $sha256 -Prefix "$HOME\.local\moi"`
+for a Windows ZIP. The optional prefix must be a new absolute directory.
+The installer verifies the archive before extracting it. Add the installed
+`bin` directory to PATH and check `moil --version` and `mpkg --help`.
+To upgrade, choose another directory and switch PATH after checking it.
+
+## Overview
+
 This repository owns the SDK builder, YAML manifests, mpkg launchers,
 compiler launcher templates, MSI definition and winget manifests.
 See [SDK usage](sdk.md) and [the format](FORMAT.md).
