@@ -4,6 +4,13 @@ Each installer includes both `moil` and `mpkg`. Choose one download for your mac
 Compare the SHA-256 with `SHA256SUMS` before opening it. The preview packages
 are unsigned and the macOS application is not notarized.
 
+## GitHub sign-in
+
+Run `mpkg login` and enter the displayed code at https://github.com/login/device.
+Use `mpkg whoami` to verify your account in another terminal. The official registry
+session lasts up to 24 hours. Run `mpkg logout` to revoke it. Package search
+works without signing in. Windows uses owner-only NTFS permissions.
+
 ## Windows
 
 Open the x64 or arm64 MSI, then start a new terminal. The installer adds

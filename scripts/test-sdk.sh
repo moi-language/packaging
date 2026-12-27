@@ -1,6 +1,7 @@
 #!/bin/sh
 # Only unpack the locally built archive after checking its structure and hashes.
 set -eu
+scripts=$(CDPATH= cd "$(dirname "$0")" && pwd)
 output=$(CDPATH= cd "$1" && pwd)
 version=$2
 host=$3
@@ -28,6 +29,9 @@ case "$host" in
         client() { MSYS2_ARG_CONV_EXCL='*' cmd.exe /d /c "mpkg.cmd $*"; } ;;
     *) client() { mpkg "$@"; } ;;
 esac
+client --help >help.txt
+grep -Fq "login | whoami | logout" help.txt
+case "$host" in windows-*) ;; *) bash "$scripts/test-session.sh" "$sdk/moi" ;; esac
 client new sdk-example
 cd sdk-example
 client check --locked --offline
