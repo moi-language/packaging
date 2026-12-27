@@ -1,5 +1,13 @@
 name: Moilang desktop downloads
 on:
+  pull_request:
+    paths:
+      - .github/workflows/desktop.yml
+      - scripts/*desktop.sh
+      - scripts/package-windows.ps1
+      - scripts/winget.ps1
+      - macos/**
+      - windows/Moilang.wxs
   workflow_dispatch:
     inputs:
       version:
@@ -10,12 +18,13 @@ on:
 permissions:
   contents: read
 env:
-  VERSION: ${{ inputs.version }}
-concurrency: desktop-${{ inputs.version }}
+  # Pull requests exercise the installers against a known published SDK.
+  VERSION: ${{ github.event_name == 'pull_request' && '0.1.0-preview.14' || inputs.version }}
+concurrency: desktop-${{ inputs.version || github.ref }}
 
 jobs:
   package:
-    if: github.ref == 'refs/heads/main'
+    if: github.event_name == 'pull_request' || github.ref == 'refs/heads/main'
     strategy:
       fail-fast: false
       matrix:
@@ -83,6 +92,7 @@ jobs:
           if-no-files-found: error
 
   publish:
+    if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main'
     needs: package
     runs-on: ubuntu-24.04
     permissions:

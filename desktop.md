@@ -26,7 +26,8 @@ These manifests work independently of the community catalog.
 
 ## macOS
 
-Open the DMG for Apple Silicon (arm64) or Intel (x86_64). Drag `Moilang.app`
+Open the DMG for Apple Silicon (arm64) or Intel (x86_64). Eject older
+images first. The volume name includes the SDK version. Drag `Moilang.app`
 to Applications. Open it to start Terminal with the two commands available.
 Run `moilang-install` in that window to install both commands for your user.
 You can also use `/Applications/Moilang.app/Contents/MacOS/Moilang install`
@@ -49,10 +50,20 @@ after the AppImage filename. The current working directory is preserved.
 ## Using the installed SDK on macOS and Linux
 
 The install command copies the full SDK to `~/.local/share/moilang` and
-places both launchers in `~/.local/bin`. It works offline and refuses to
-replace existing commands or an existing installation. You can eject the
-DMG or remove the AppImage after installation. If your shell does not
-already include this directory, add the export below to your shell profile.
+places both launchers in `~/.local/bin`. Opening the app runs the bundled
+SDK in its own terminal. To update the commands used by other terminals,
+run the install command from the new image. It works offline.
+
+The installer recognizes an existing SDK by its manifest, library and two
+unchanged launchers. It tests the new SDK before switching both commands
+and prints the location of the previous SDK backup. Repeating the same
+version checks the installation. Older versions, custom launchers and
+unrecognized installations are refused. Review any conflicting files
+before moving them. User projects and the separate package cache stay in place.
+
+Eject the DMG or remove the AppImage after installation. Open a fresh
+terminal and run `command -v moil`, `command -v mpkg` and `moil --version`.
+If another installation comes first, put the export below in your shell profile.
 
 ```sh
 export PATH="$HOME/.local/bin:$PATH"
