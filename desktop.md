@@ -21,8 +21,9 @@ These manifests work independently of the community catalog.
 
 Open the DMG for Apple Silicon (arm64) or Intel (x86_64). Drag `Moilang.app`
 to Applications. Open it to start Terminal with the two commands available.
-For an existing shell, use
-`export PATH="/Applications/Moilang.app/Contents/Resources/moi/bin:$PATH"`.
+Run `moilang-install` in that window to install both commands for your user.
+You can also use `/Applications/Moilang.app/Contents/MacOS/Moilang install`
+from a regular terminal.
 
 ## Linux x86_64
 
@@ -30,12 +31,33 @@ Download the AppImage into an empty folder. Run the following commands there.
 
 ```sh
 chmod +x Moilang-*.AppImage
+./Moilang-*.AppImage install
 ./Moilang-*.AppImage moil --version
 ./Moilang-*.AppImage mpkg --help
 ```
 
 On systems without FUSE, insert `--appimage-extract-and-run` immediately
 after the AppImage filename. The current working directory is preserved.
+
+## Using the installed SDK on macOS and Linux
+
+The install command copies the full SDK to `~/.local/share/moilang` and
+places both launchers in `~/.local/bin`. It works offline and refuses to
+replace existing commands or an existing installation. You can eject the
+DMG or remove the AppImage after installation. If your shell does not
+already include this directory, add the export below to your shell profile.
+
+```sh
+export PATH="$HOME/.local/bin:$PATH"
+moil --version
+mpkg new hello
+cd hello
+mpkg check --locked --offline
+mpkg run --locked --offline
+```
+
+To uninstall, remove only the two launchers installed here and the SDK
+directory. Keep your projects and the separate library cache.
 
 ### Build and verify the macOS image
 

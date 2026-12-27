@@ -18,6 +18,7 @@ case "$(uname -s)-$(uname -m)" in
     app=Moilang.app/Contents
     mkdir -p "$app/MacOS" "$app/Resources"
     cp -R "$sdk" "$app/Resources/moi"
+    cp "$root/scripts/install-desktop.sh" "$app/Resources/"
     cat > "$app/Info.plist" <<EOF
 <?xml version="1.0" encoding="UTF-8"?>
 <plist version="1.0"><dict>
@@ -37,6 +38,7 @@ set -eu
 resources=$(CDPATH= cd "$(dirname "$0")/../Resources" && pwd)
 if [ "$#" -eq 0 ]; then exec /usr/bin/open -a Terminal "$resources/Moilang.command"; fi
 case "$1" in
+  install) exec /bin/sh "$resources/install-desktop.sh" "$resources/moi" ;;
   mpkg|moil) tool=$1; shift; exec "$resources/moi/bin/$tool" "$@" ;;
   *) exec "$resources/moi/bin/moil" "$@" ;;
 esac
@@ -44,12 +46,20 @@ EOF
     cat > "$app/Resources/Moilang.command" <<'EOF'
 #!/bin/sh
 set -eu
-export PATH="$(CDPATH= cd "$(dirname "$0")" && pwd)/moi/bin:$PATH"
+resources=$(CDPATH= cd "$(dirname "$0")" && pwd)
+export PATH="$resources/moi/bin:$resources:$PATH"
 cd "$HOME"
 moil --version
+echo 'To install both commands for your user, run moilang-install.'
 echo 'Type moil --help or mpkg --help to get started.'
 exec /bin/zsh -f -i
 EOF
+    cat > "$app/Resources/moilang-install" <<'EOF'
+#!/bin/sh
+resources=$(CDPATH= cd "$(dirname "$0")" && pwd)
+exec /bin/sh "$resources/install-desktop.sh" "$resources/moi"
+EOF
+    chmod 755 "$app/Resources/moilang-install"
     chmod 755 "$app/MacOS/Moilang" "$app/Resources/Moilang.command"
     swift "$root/macos/Artwork.swift" "$root/macos/mark.svg" "$version"
     iconutil -c icns Moi.iconset -o Moi.icns
@@ -70,18 +80,21 @@ EOF
     tools/bin/python "$root/macos/verify.py" mount
     "mount/$app/MacOS/Moilang" moil --version
     "mount/$app/MacOS/Moilang" mpkg --help
+    sh "$root/scripts/test-desktop.sh" "$PWD/mount/$app/MacOS/Moilang"
     hdiutil detach "$PWD/mount"
     trap 'rm -rf "$work"' EXIT
     ;;
   Linux-x86_64)
     mkdir AppDir
     cp -R "$sdk" AppDir/moi
+    cp "$root/scripts/install-desktop.sh" AppDir/
     cat > AppDir/AppRun <<'EOF'
 #!/bin/sh
 set -eu
 case "${1:-}" in
+  install) exec /bin/sh "$APPDIR/install-desktop.sh" "$APPDIR/moi" ;;
   mpkg|moil) tool=$1; shift ;;
-  '') echo 'Usage: Moilang.AppImage {moil|mpkg} [arguments...]'; exit 0 ;;
+  '') echo 'Usage: Moilang.AppImage {install|moil|mpkg} [arguments...]'; exit 0 ;;
   *) tool=moil ;;
 esac
 exec "$APPDIR/moi/bin/$tool" "$@"
@@ -109,6 +122,7 @@ EOF
     chmod 755 "$image"
     "$image" --appimage-extract-and-run moil --version
     "$image" --appimage-extract-and-run mpkg --help
+    sh "$root/scripts/test-desktop.sh" "$image" --appimage-extract-and-run
     ;;
   *) echo 'Unsupported desktop host' >&2; exit 1 ;;
 esac

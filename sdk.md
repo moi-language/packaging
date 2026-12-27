@@ -40,7 +40,8 @@ the project and `mpkg build --release` to compile it.
 `VERSION` names the SDK. `manifest.yaml` lists the components, source
 revisions and per-file SHA-256 digests. The standard library is bundled.
 Keep user projects and caches outside the SDK. The VM launchers use curl for public
-HTTPS downloads. Set `MOIL_REGISTRY` to override the preview endpoint.
+HTTPS downloads. The launchers set `MPKG_PROXY` and `MOIL_REGISTRY` to
+`https://mpkg.aggitech.com` and use its `/v1` API.
 Run `mpkg add name` to save a requirement in `mpkg.yaml` and
 `mpkg fetch --locked` to restore the pinned sources. VM publication supports
 one local writer. Remote publication requires the native client. See `doc/mpkg/README.md`,
