@@ -47,5 +47,11 @@ Run `mpkg add name` to save a requirement in `mpkg.yaml` and
 one local writer. Remote publication requires the native client. See `doc/mpkg/README.md`,
 `supported-subset.md` and `known-limitations.md` for details.
 
+With a MON-enabled compiler, keep a library's `.mon` and `.mlbc` files
+together and run `mpkg install Answer.mon` inside the project. The client
+checks the image digest, stores the dictionary in `libs/` and caches the
+image in `~/.moilang/mlbc/`. Run `mpkg run --locked --offline` after restoring
+any other dependencies. Only one installation can update a project at a time.
+
 To upgrade, extract a new SDK separately and change PATH to its bin
 directory. Remove that PATH entry to uninstall, then remove that SDK tree.

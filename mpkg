@@ -34,6 +34,14 @@ invoke_client() (
     done
 )
 case "${1-}" in
+    install)
+        [ "$#" = 2 ] || { echo 'usage: mpkg install <library.mon>' >&2; exit 2; }
+        mkdir -p libs "${HOME:?}/.moilang/mlbc"
+        mkdir libs/.mpkg-install || { echo 'mpkg: installation already in progress' >&2; exit 1; }
+        trap 'rm -f libs/.mpkg-install/mon.lock; rmdir libs/.mpkg-install' EXIT
+        "${client[@]}" "$@"
+        mv -f libs/.mpkg-install/mon.lock libs/mon.lock
+        exit 0 ;;
     new)
         if [ "$#" = 2 ]; then
             "${client[@]}" new --validate "$2"
@@ -75,6 +83,13 @@ case "${1-}" in
             esac
         done
         "$active" || invalid
+        if [ "$command" = run ]; then
+            work=$(mktemp -d)
+            trap 'rm -rf "$work"' EXIT
+            "$bin/moil" build "${argv[1]}" -o "$work/app.mlbc" 3<&-
+            "$bin/moil" "$work/app.mlbc" run "${argv[@]:2}" 3<&-
+            exit $?
+        fi
         exec "$bin/moil" "${argv[@]}" 3<&- ;;
 esac
 invoke_client "$@"
