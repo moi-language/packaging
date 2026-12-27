@@ -36,3 +36,16 @@ chmod +x Moilang-*.AppImage
 
 On systems without FUSE, insert `--appimage-extract-and-run` immediately
 after the AppImage filename. The current working directory is preserved.
+
+### Build and verify the macOS image
+
+On macOS 14 or newer with Xcode command line tools and Python 3.11 or newer,
+run `bash scripts/package-desktop.sh "$SDK" "$VERSION" dist` from this checkout.
+Use the extracted, verified SDK for the host architecture. The build creates a
+temporary environment for the hash-pinned disk image tools. To build offline,
+set `PIP_NO_INDEX=1` and point `PIP_FIND_LINKS` at the corresponding wheels.
+
+The app and volume use the [Moi mark](https://github.com/moislang/moidoks/blob/23af045cabb567bc19fbfd11680641cad1a6dbb4/mark.svg).
+The build checks Finder metadata and both command entry points after mounting
+the compressed image read-only. Check label contrast and alignment in Finder
+when changing icon sizes or the standard and Retina backgrounds.
