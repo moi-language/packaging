@@ -6,6 +6,94 @@ export MPKG_PROXY=https://mpkg.aggitech.com
 export MOIL_REGISTRY="$MPKG_PROXY"
 bin=$(CDPATH= cd -P "$(dirname "$0")" && pwd)
 client=("$bin/moil" "$bin/../libexec/mpkg/mpkg.mlbc" run)
+# The VM owns the protocol. Keep grants out of arguments and temporary
+# responses inside a private directory on the credential filesystem.
+session_client() (
+    set +x
+    set -o pipefail
+    umask 077
+    [[ ${HOME:?} = /* ]] || exit 1
+    auth="$HOME/.moilang/auth"
+    for dir in "$HOME/.moilang" "$auth"; do
+        [[ ! -L $dir ]] || exit 1
+        mkdir -p "$dir"
+        [[ -O $dir ]] || exit 1
+    done
+    chmod 700 "$auth"
+    credential="$auth/official.session"
+    [[ ! -L $credential ]] || exit 1
+    if [[ -e $credential ]]; then
+        [[ -f $credential && -O $credential ]] || exit 1
+        chmod 600 "$credential"
+    fi
+    work=$(mktemp -d "$auth/session.XXXXXXXX")
+    trap 'rm -rf -- "$work"' EXIT
+    export MPKG_SESSION_DIR="$work"
+    url="$MPKG_PROXY/v1"
+    http=(/usr/bin/curl -q -sS --globoff --proto '=https' --max-time 30 --max-filesize 4096)
+    post=("${http[@]}" --request POST --output "$work/body" --write-out '%{http_code}')
+    while :; do
+        status=0
+        "${client[@]}" "$@" >"$work/plan" || status=$?
+        if [[ $status != 75 ]]; then cat "$work/plan"; exit "$status"; fi
+        plan=$(cat "$work/plan")
+        case "$plan" in
+            SAVE)
+                [[ $1 = login && $(wc -c <"$work/input") -eq 64 && $(cat "$work/input") =~ ^[0-9a-f]{64}$ ]] || exit 1
+                chmod 600 "$work/input"
+                mv -f "$work/input" "$credential"
+                echo 'Signed in with GitHub for 24 hours'
+                exit 0 ;;
+            DELETE)
+                [[ $1 = logout ]] || exit 1
+                rm -f "$credential"
+                echo 'Signed out'
+                exit 0 ;;
+            AUTH\ *)
+                route=${plan#AUTH }
+                [[ $route = /github/whoami || $route = /github/logout ||
+                   $route =~ ^/publish/[A-Za-z_][A-Za-z_0-9.]*/[0-9]+\.[0-9]+\.[0-9]+/[0-9a-f]{40}$ ]] || exit 1
+                if [[ ! -f $credential || -L $credential || $(wc -c <"$credential") -ne 64 ]]; then
+                    echo 'Run mpkg login first' >&2
+                    exit 1
+                fi
+                token=$(cat "$credential")
+                [[ $token =~ ^[0-9a-f]{64}$ ]] || exit 1
+                printf 'Authorization: Bearer %s\n' "$token" | "${post[@]}" --header @- --url "$url$route" >"$work/status"
+                unset token
+                continue ;;
+            'POST /github/device') target="$url/github/device" ;;
+            'CLIENT /github/client') target="$url/github/client" ;;
+            'DEVICE /login/device/code') target=https://github.com/login/device/code ;;
+            POLL\ *|DIRECT\ *)
+                [[ $plan =~ ^(POLL|DIRECT)\ ([1-9][0-9]?)\ (-|[A-Z0-9-]{6,16})$ ]] || exit 1
+                code=${BASH_REMATCH[3]}
+                if [[ $code != - ]]; then echo "Open https://github.com/login/device and enter $code"; fi
+                sleep "${BASH_REMATCH[2]}"
+                target="$url/github/poll"
+                if [[ $plan = DIRECT\ * ]]; then
+                    grant=$("${http[@]}" -f --data-binary "@$work/input" --url https://github.com/login/oauth/access_token)
+                    if [[ $grant =~ (^|\&)error=([a-z_]+)(\&|$) ]]; then
+                        printf '%s' "${BASH_REMATCH[2]}" >"$work/body"
+                        printf 200 >"$work/status"
+                    elif [[ $grant =~ (^|\&)token_type=bearer(\&|$) && ! $grant =~ (^|\&)scope=[^\&] &&
+                            $grant =~ (^|\&)access_token=(gho_[A-Za-z0-9_]{20,250})(\&|$) ]]; then
+                        printf 'Authorization: Bearer %s\n' "${BASH_REMATCH[2]}" |
+                            "${post[@]}" --header @- --url "$url/github/session" >"$work/status"
+                    else exit 1; fi
+                    unset grant
+                    continue
+                fi ;;
+            *) exit 1 ;;
+        esac
+        [[ $1 = login ]] || exit 1
+        "${post[@]}" --data-binary "@$work/input" --url "$target" >"$work/status"
+    done
+)
+case "${1-}" in
+    login|whoami|logout|publish) session_client "$@"; exit $? ;;
+esac
+
 # The VM resolves dependencies and asks for individual missing objects.
 # Keep the mirror private to this invocation and never proxy writes.
 invoke_client() (
