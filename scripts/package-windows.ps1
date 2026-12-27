@@ -28,6 +28,7 @@ if ($TestInstall) {
         if ($process.ExitCode -notin 0,3010) { throw "msiexec failed with $($process.ExitCode)" }
     }
     Invoke-Msi '/i'
+    Write-Host "Installed SDK for $Architecture"
     try {
         if ((& "$bin\moil.exe" --version) -ne "moil $Version") { throw 'Compiler version mismatch' }
         & "$bin\mpkg.cmd" --help
@@ -36,6 +37,7 @@ if ($TestInstall) {
         New-Item -ItemType Directory -Path $project -ErrorAction Stop | Out-Null
         Push-Location $project
         try {
+            Write-Host "Creating sample project"
             & "$bin\mpkg.cmd" new sample
             if ($LASTEXITCODE) { throw 'mpkg new failed' }
             Set-Location sample
@@ -45,14 +47,17 @@ import moilang.library.core.Some
 import moilang.library.core.Option
 func main(): int {
     let value: Option<int> = Some(42)
-    return value.valueOr(0)
+    if value.valueOr(0) != 42 { return 1 }
+    return 0
 }
 '@ | Set-Content -Encoding ascii Main.moi
             & "$bin\mpkg.cmd" check --locked --offline
             if ($LASTEXITCODE) { throw 'Bundled library check failed' }
             & "$bin\mpkg.cmd" run --locked --offline
-            if ($LASTEXITCODE -ne 42) { throw 'Bundled SDK execution failed' }
+            if ($LASTEXITCODE -ne 0) { throw "Bundled SDK execution failed with $LASTEXITCODE" }
+            Write-Host "Bundled library and mpkg execution passed"
         } finally { Pop-Location }
     } finally { Invoke-Msi '/x' }
     if (Test-Path "$bin\moil.exe") { throw 'Uninstall failed' }
+    Write-Host "Uninstalled SDK for $Architecture"
 }
