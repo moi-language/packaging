@@ -53,4 +53,28 @@ MOI
 status=0
 client run || status=$?
 test "$status" = 42
+# A legacy compiler archive can still be checked independently of MON.
+if [ -f "${MOIL_REPO:-.}/bootstrap/src/project/MonSource.moi" ]; then
+    mkdir -p provider/math
+    printf 'root.package=provider\n' > provider/moislang.properties
+    cat >provider/math/Answer.moi <<'MOI'
+package provider.math
+public class Answer {
+    public constructor() {}
+    public method value(): int { return 42 }
+}
+MOI
+    printf 'package provider\nimport provider.math.Answer\nfunc main(): int { return 1 }\n' >provider/Exports.moi
+    moil build provider/Exports.moi --emit-mon provider.math -o Answer.mlbc
+    mv provider hidden
+    printf 'package sdk_example\nimport provider.math.Answer\nfunc main(): int { return Answer().value() }\n' >Main.moi
+    client install Answer.mon
+    client install Answer.mon
+    test "$(wc -l < libs/mon.lock)" -eq 1
+    printf corrupt > Answer.mlbc
+    if client install Answer.mon; then exit 1; fi
+    status=0
+    client run --locked --offline || status=$?
+    test "$status" = 42
+fi
 echo "SDK smoke passed on $host"

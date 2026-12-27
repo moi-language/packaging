@@ -2,6 +2,8 @@
 # The VM cannot spawn a compiler. Read only the command sequence emitted by
 # the Moi YAML writer, without evaluating shell syntax or splitting arguments.
 set -eu
+export MPKG_PROXY=https://mpkg.aggitech.com
+export MOIL_REGISTRY="$MPKG_PROXY"
 bin=$(CDPATH= cd -P "$(dirname "$0")" && pwd)
 client=("$bin/moil" "$bin/../libexec/mpkg/mpkg.mlbc" run)
 # The VM resolves dependencies and asks for individual missing objects.
@@ -12,8 +14,7 @@ invoke_client() (
         add|fetch|update|search|metadata|build|run|test|check) ;;
         *) exec "${client[@]}" "$@" ;;
     esac
-    url=${MOIL_REGISTRY:-https://pub-aad4f2f2b08d47fe9c3ea1c04b421152.r2.dev/v1}
-    case "$url" in https://*|http://127.0.0.1:*|http://localhost:*) ;; *) exec "${client[@]}" "$@" ;; esac
+    url="$MPKG_PROXY/v1"
     mirror=$(mktemp -d)
     trap 'rm -rf -- "$mirror"' EXIT
     export MPKG_VM_MIRROR=$mirror
@@ -33,6 +34,14 @@ invoke_client() (
     done
 )
 case "${1-}" in
+    install)
+        [ "$#" = 2 ] || { echo 'usage: mpkg install <library.mon>' >&2; exit 2; }
+        mkdir -p libs "${HOME:?}/.moilang/mlbc"
+        mkdir libs/.mpkg-install || { echo 'mpkg: installation already in progress' >&2; exit 1; }
+        trap 'rm -f libs/.mpkg-install/mon.lock; rmdir libs/.mpkg-install' EXIT
+        "${client[@]}" "$@"
+        mv -f libs/.mpkg-install/mon.lock libs/mon.lock
+        exit 0 ;;
     new)
         if [ "$#" = 2 ]; then
             "${client[@]}" new --validate "$2"
@@ -74,6 +83,13 @@ case "${1-}" in
             esac
         done
         "$active" || invalid
+        if [ "$command" = run ]; then
+            work=$(mktemp -d)
+            trap 'rm -rf "$work"' EXIT
+            "$bin/moil" build "${argv[1]}" -o "$work/app.mlbc" 3<&-
+            "$bin/moil" "$work/app.mlbc" run "${argv[@]:2}" 3<&-
+            exit $?
+        fi
         exec "$bin/moil" "${argv[@]}" 3<&- ;;
 esac
 invoke_client "$@"

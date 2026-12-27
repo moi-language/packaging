@@ -40,11 +40,18 @@ the project and `mpkg build --release` to compile it.
 `VERSION` names the SDK. `manifest.yaml` lists the components, source
 revisions and per-file SHA-256 digests. The standard library is bundled.
 Keep user projects and caches outside the SDK. The VM launchers use curl for public
-HTTPS downloads. Set `MOIL_REGISTRY` to override the preview endpoint.
+HTTPS downloads. The launchers set `MPKG_PROXY` and `MOIL_REGISTRY` to
+`https://mpkg.aggitech.com` and use its `/v1` API.
 Run `mpkg add name` to save a requirement in `mpkg.yaml` and
 `mpkg fetch --locked` to restore the pinned sources. VM publication supports
 one local writer. Remote publication requires the native client. See `doc/mpkg/README.md`,
 `supported-subset.md` and `known-limitations.md` for details.
+
+With a MON-enabled compiler, keep a library's `.mon` and `.mlbc` files
+together and run `mpkg install Answer.mon` inside the project. The client
+checks the image digest, stores the dictionary in `libs/` and caches the
+image in `~/.moilang/mlbc/`. Run `mpkg run --locked --offline` after restoring
+any other dependencies. Only one installation can update a project at a time.
 
 To upgrade, extract a new SDK separately and change PATH to its bin
 directory. Remove that PATH entry to uninstall, then remove that SDK tree.
