@@ -4,7 +4,7 @@ set -euo pipefail
 root=$(cd "$(dirname "$0")/.." && pwd)
 sdk=$(cd "$1" && pwd)
 version=$2
-[[ $version =~ ^[0-9]+\.[0-9]+\.[0-9]+(-[a-zA-Z0-9.-]+)?$ ]]
+[[ $version =~ ^[0-9]+\.[0-9]+\.[0-9]+(-preview\.[0-9]+)?$ ]]
 mkdir -p "$3"
 out=$(cd "$3" && pwd)
 work=$(mktemp -d)
@@ -15,6 +15,15 @@ test -x "$sdk/bin/moil" && test -x "$sdk/bin/mpkg"
 case "$(uname -s)-$(uname -m)" in
   Darwin-*)
     arch=$(uname -m)
+    # Encode major/minor/patch/preview into Apple's 4.2.2 numeric fields.
+    # Slot 999 follows all previews, matching the MSI release ordering.
+    build=$(awk -F '[-.]' '{
+        slot = NF == 3 ? 999 : $5
+        if ($1 > 9 || $2 > 99 || $3 > 99 || (NF > 3 && slot >= 999)) exit 1
+        first = 1 + $1 * 1000 + $2 * 10 + int($3 / 10)
+        if (first > 9999) exit 1
+        printf "%d.%d.%d", first, ($3 % 10) * 10 + int(slot / 100), slot % 100
+    }' <<< "$version") || { echo "Unsupported macOS build version $version" >&2; exit 1; }
     app=Moilang.app/Contents
     mkdir -p "$app/MacOS" "$app/Resources"
     cp -R "$sdk" "$app/Resources/moi"
@@ -28,7 +37,9 @@ case "$(uname -s)-$(uname -m)" in
 <key>CFBundlePackageType</key><string>APPL</string>
 <key>CFBundleExecutable</key><string>Moilang</string>
 <key>CFBundleShortVersionString</key><string>${version%%-*}</string>
-<key>CFBundleVersion</key><string>${version%%-*}</string>
+<key>CFBundleVersion</key><string>$build</string>
+<key>CFBundleGetInfoString</key><string>Moilang SDK $version</string>
+<key>MoilangSDKVersion</key><string>$version</string>
 <key>LSUIElement</key><true/>
 </dict></plist>
 EOF
@@ -49,8 +60,12 @@ set -eu
 resources=$(CDPATH= cd "$(dirname "$0")" && pwd)
 export PATH="$resources/moi/bin:$resources:$PATH"
 cd "$HOME"
+echo "Using SDK from $resources"
 moil --version
-echo 'To install both commands for your user, run moilang-install.'
+if [ -f "$HOME/.local/share/moilang/VERSION" ]; then
+    echo "Installed SDK: $(sed 's/^moi//' "$HOME/.local/share/moilang/VERSION")"
+fi
+echo 'To install or update both commands for your user, run moilang-install.'
 echo 'Type moil --help or mpkg --help to get started.'
 exec /bin/zsh -f -i
 EOF
@@ -66,21 +81,21 @@ EOF
     cp Moi.icns "$app/Resources/"
     tiffutil -cathidpicheck Background.png Background@2x.png -out Background.tiff
     plutil -lint "$app/Info.plist"
-    "$app/MacOS/Moilang" moil --version
+    test "$("$app/MacOS/Moilang" moil --version)" = "moil $version"
     "$app/MacOS/Moilang" mpkg --help
     python3 -m venv tools
     tools/bin/python -m pip install --disable-pip-version-check --only-binary=:all: \
       --require-hashes -r "$root/macos/requirements.txt"
     image="$out/Moilang-$version-macOS-$arch.dmg"
-    tools/bin/dmgbuild -s "$root/macos/layout.py" Moilang "$image"
+    tools/bin/dmgbuild -s "$root/macos/layout.py" "Moilang $version" "$image"
     hdiutil verify "$image"
     mkdir mount
     hdiutil attach -readonly -nobrowse -mountpoint "$PWD/mount" "$image"
     trap 'hdiutil detach "$PWD/mount"; rm -rf "$work"' EXIT
-    tools/bin/python "$root/macos/verify.py" mount
-    "mount/$app/MacOS/Moilang" moil --version
+    tools/bin/python "$root/macos/verify.py" mount "$version" "$build"
+    test "$("mount/$app/MacOS/Moilang" moil --version)" = "moil $version"
     "mount/$app/MacOS/Moilang" mpkg --help
-    sh "$root/scripts/test-desktop.sh" "$PWD/mount/$app/MacOS/Moilang"
+    sh "$root/scripts/test-desktop.sh" "$version" "$PWD/mount/$app/MacOS/Moilang"
     hdiutil detach "$PWD/mount"
     trap 'rm -rf "$work"' EXIT
     ;;
@@ -120,9 +135,9 @@ EOF
     image="$out/Moilang-$version-linux-x86_64.AppImage"
     cat runtime filesystem > "$image"
     chmod 755 "$image"
-    "$image" --appimage-extract-and-run moil --version
+    test "$("$image" --appimage-extract-and-run moil --version)" = "moil $version"
     "$image" --appimage-extract-and-run mpkg --help
-    sh "$root/scripts/test-desktop.sh" "$image" --appimage-extract-and-run
+    sh "$root/scripts/test-desktop.sh" "$version" "$image" --appimage-extract-and-run
     ;;
   *) echo 'Unsupported desktop host' >&2; exit 1 ;;
 esac
