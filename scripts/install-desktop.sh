@@ -24,11 +24,13 @@ stage=$(mktemp -d "$HOME/.local/share/.moilang.XXXXXXXX")
 sdkVersion() {
     value=$(sed 's/^moi//' "$1/VERSION")
     printf '%s\n' "$value" | awk 'NR != 1 || !/^[0-9]+\.[0-9]+\.[0-9]+(-preview\.[0-9]+)?$/ {exit 1}' || return 1
+    properties="$1/bin/moil-dist/$value/library/moilang.properties"
+    if [ ! -e "$properties" ]; then properties="$1/bin/moil-dist/$value/library/moislang.properties"; fi
     grep -Fxq "moi$value" "$1/VERSION" &&
         grep -Fxq "version: \"$value\"" "$1/manifest.yaml" &&
         grep -Fxq 'kind: sdk' "$1/manifest.yaml" &&
         test -s "$1/libexec/mpkg/mpkg.mlbc" &&
-        test -s "$1/bin/moil-dist/$value/library/moislang.properties" &&
+        test -f "$properties" && test -s "$properties" &&
         printf '%s\n' "$value"
 }
 version=$(sdkVersion "$sdk") || fail "Invalid SDK at $sdk"

@@ -123,7 +123,10 @@ class Format {
         while i < sources.len() {
             let path = sources[i]
             if !safePath(path) { return "" }
-            if path == "moislang.properties" { properties = true }
+            if path == "moilang.properties" || path == "moislang.properties" {
+                if properties { return "" }
+                properties = true
+            }
             else if !Strings.endsWith(path,".moi") { return "" }
             list = list + prefix + "library/" + path + "\n"
             i = i + 1

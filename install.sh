@@ -25,7 +25,9 @@ case "$version" in *[!A-Za-z0-9.-]*) exit 1;; esac
 payload="$stage/moi/bin/moil-dist/${version#moi}"
 test -s "$payload/manifest.yaml"
 test -x "$payload/moil-core"
-test -s "$payload/library/moislang.properties"
+properties="$payload/library/moilang.properties"
+if [ ! -e "$properties" ]; then properties="$payload/library/moislang.properties"; fi
+test -f "$properties" && test -s "$properties" || exit 1
 test -x "$stage/moi/bin/moil"
 test -x "$stage/moi/bin/mpkg"
 test -s "$stage/moi/libexec/mpkg/mpkg.mlbc"

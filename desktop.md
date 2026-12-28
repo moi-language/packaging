@@ -14,9 +14,10 @@ works without signing in. Windows uses owner-only NTFS permissions.
 ## Windows
 
 Open the x64 or arm64 MSI, then start a new terminal. The installer adds
-`C:\Program Files\Moislang\SDK\bin` to the machine PATH. If a previous compiler
+`C:\Program Files\Moilang\SDK\bin` to the machine PATH. If a previous compiler
 is first on PATH, check `where.exe moil`.
 
+Older releases used `C:\Program Files\Moislang\SDK\bin`. The SDK keeps its original WinGet identifier for upgrades.
 For WinGet, download the matching `Moislang.SDK-x64.yaml` or
 `Moislang.SDK-arm64.yaml` from this release. With local manifests enabled, run
 `winget install --manifest .\Moislang.SDK-x64.yaml` (substitute arm64 on ARM).

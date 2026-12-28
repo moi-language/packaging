@@ -16,7 +16,11 @@ func main(): int {
         var suffix = ".tar.gz"
         if Strings.startsWith(host,"windows-") { suffix = ".zip" }
         if format.filename(release,host) != "moi-" + release + "-" + host + suffix { return 2 }
-        let paths = format.layout(release,host,["core/Result.moi","moislang.properties"])
+        let paths = format.layout(release,host,["core/Result.moi","moilang.properties"])
+        if !Strings.contains(paths,"/library/moilang.properties\n") { return 13 }
+        let legacy = format.layout(release,host,["core/Result.moi","moislang.properties"])
+        if !Strings.contains(legacy,"/library/moislang.properties\n") { return 14 }
+        if format.layout(release,host,["moilang.properties","moislang.properties"]) != "" { return 15 }
         if !Strings.contains(paths,"manifest.yaml\n") || Strings.contains(paths,"manifest.json") { return 3 }
         records.push(host + " " + sha + " 1234")
         i = i + 1

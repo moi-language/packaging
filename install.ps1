@@ -28,7 +28,9 @@ try {
     $version = (Get-Content -LiteralPath (Join-Path $sdk 'VERSION') -Raw).Trim()
     if ($version -cnotmatch '^moi([0-9][A-Za-z0-9.-]*)$') { throw 'Invalid SDK version' }
     $payload = 'bin/moil-dist/' + $Matches[1]
-    foreach ($file in "$payload/manifest.yaml","$payload/moil-core.exe","$payload/library/moislang.properties",
+    $properties = "$payload/library/moilang.properties"
+    if (!(Test-Path -LiteralPath (Join-Path $sdk $properties))) { $properties = "$payload/library/moislang.properties" }
+    foreach ($file in "$payload/manifest.yaml","$payload/moil-core.exe",$properties,
                       'manifest.yaml','bin/moil.ps1','bin/moil.exe','bin/mpkg.cmd','libexec/mpkg/mpkg.ps1','libexec/mpkg/mpkg.mlbc') {
         if (!(Get-Item -LiteralPath (Join-Path $sdk $file)).Length) { throw "Missing SDK file $file" }
     }
