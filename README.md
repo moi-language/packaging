@@ -6,6 +6,8 @@ Choose an installer from [GitHub Releases](https://github.com/moi-language/sdk/r
 The [installation guide](desktop.md) covers Windows MSI and WinGet,
 Moilang.app on a macOS disk image, and Linux AppImage. Each contains the full SDK.
 
+An hourly check selects a missing version from published Moil releases with a Linux ARM64 SDK. All six platform jobs must pass before publication. Existing releases are skipped.
+
 Maintainers can run the **Moilang desktop downloads** workflow on main
 with the SDK version from a published Moil release. It verifies GitHub
 asset digests, tests both commands and publishes the native downloads.

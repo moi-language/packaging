@@ -8,6 +8,8 @@ on:
       - scripts/winget.ps1
       - macos/**
       - windows/Moilang.wxs
+  schedule:
+    - cron: '23 * * * *'
   workflow_dispatch:
     inputs:
       version:
@@ -17,14 +19,41 @@ on:
 
 permissions:
   contents: read
-env:
-  # Pull requests exercise the installers against a known published SDK.
-  VERSION: ${{ github.event_name == 'pull_request' && '0.1.0-preview.15' || inputs.version }}
-concurrency: desktop-${{ inputs.version || github.ref }}
+concurrency: desktop-${{ github.event_name == 'pull_request' && github.ref || 'publish' }}
 
 jobs:
-  package:
+  select:
     if: github.event_name == 'pull_request' || github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    outputs:
+      version: ${{ steps.release.outputs.version }}
+    steps:
+      - id: release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ inputs.version }}
+        run: |
+          set -euo pipefail
+          case "$GITHUB_EVENT_NAME" in
+            pull_request) VERSION=0.1.0-preview.15 ;;
+            schedule)
+              # Only full SDK releases are eligible. Older releases lack the ARM64 archive.
+              gh api --paginate "repos/$GITHUB_REPOSITORY/releases" --jq '.[].tag_name' > existing
+              gh api --paginate repos/moi-language/moil/releases --jq '
+                .[] | select(.draft == false) | .tag_name as $tag |
+                select($tag | test("^v[0-9]+[.][0-9]+[.][0-9]+(-preview[.][0-9]+)?$")) |
+                select(any(.assets[]; .name == ("moi-" + $tag[1:] + "-linux-aarch64.tar.gz") and .state == "uploaded")) |
+                $tag' > candidates
+              VERSION=$(awk 'FILENAME=="existing" {seen[$0]=1; next} !seen[$0] {print substr($0,2); exit}' existing candidates)
+              if [[ -z "$VERSION" ]]; then echo 'No pending SDK releases'; exit 0; fi
+              ;;
+          esac
+          [[ $VERSION =~ ^[0-9]+\.[0-9]+\.[0-9]+(-preview\.[0-9]+)?$ ]]
+          echo "version=$VERSION" >> "$GITHUB_OUTPUT"
+
+  package:
+    needs: select
+    if: needs.select.outputs.version != ''
     strategy:
       fail-fast: false
       matrix:
@@ -36,7 +65,7 @@ jobs:
           - host: darwin-x86_64
             runner: macos-15-intel
           - host: darwin-aarch64
-            runner: macos-26
+            runner: macos-15
           - host: windows-x86_64
             runner: windows-2025
             arch: x64
@@ -46,6 +75,7 @@ jobs:
     runs-on: ${{ matrix.runner }}
     timeout-minutes: 20
     env:
+      VERSION: ${{ needs.select.outputs.version }}
       HOST: ${{ matrix.host }}
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
@@ -94,8 +124,10 @@ jobs:
           if-no-files-found: error
 
   publish:
-    if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main'
-    needs: package
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+    needs: [select, package]
+    env:
+      VERSION: ${{ needs.select.outputs.version }}
     runs-on: ubuntu-24.04
     permissions:
       contents: write
