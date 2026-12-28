@@ -122,7 +122,21 @@ invoke_client() (
     done
 )
 case "${1-}" in
+    --help|-h)
+        if [[ -x $bin/../libexec/mpkg/native-install ]]; then
+            "${client[@]}" --help
+            echo "  install --native c|cpp|rust Module source [project-dir]"
+            exit 0
+        fi ;;
     install)
+        if [[ ${2-} == --native ]]; then
+            if [[ ! -x $bin/../libexec/mpkg/native-install ]]; then
+                echo "mpkg: this SDK does not include native installation" >&2
+                exit 2
+            fi
+            export MOI_FOREIGN="${MOI_FOREIGN:-$bin/moi-foreign}"
+            exec "$bin/../libexec/mpkg/native-install" "$@"
+        fi
         [ "$#" = 2 ] || { echo 'usage: mpkg install <library.mon>' >&2; exit 2; }
         mkdir -p libs "${HOME:?}/.moilang/mlbc"
         mkdir libs/.mpkg-install || { echo 'mpkg: installation already in progress' >&2; exit 1; }

@@ -93,6 +93,15 @@ EOF
     hdiutil attach -readonly -nobrowse -mountpoint "$PWD/mount" "$image"
     trap 'hdiutil detach "$PWD/mount"; rm -rf "$work"' EXIT
     tools/bin/python "$root/macos/verify.py" mount "$version" "$build"
+    if [[ -x "$sdk/bin/moi-foreign" ]]; then
+        mounted="mount/$app/Resources/moi"
+        for item in manifest.yaml bin/moi-foreign libexec/mpkg/native-install doc/foreign.md doc/templates.md doc/pointers.md; do
+            cmp "$sdk/$item" "$mounted/$item"
+        done
+        test -x "$mounted/bin/moi-foreign"
+        test -x "$mounted/libexec/mpkg/native-install"
+        echo "PASS mounted native SDK and reference documents"
+    fi
     test "$("mount/$app/MacOS/Moilang" moil --version)" = "moil $version"
     "mount/$app/MacOS/Moilang" mpkg --help
     sh "$root/scripts/test-desktop.sh" "$version" "$PWD/mount/$app/MacOS/Moilang"

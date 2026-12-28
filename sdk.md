@@ -55,3 +55,18 @@ any other dependencies. Only one installation can update a project at a time.
 
 To upgrade, extract a new SDK separately and change PATH to its bin
 directory. Remove that PATH entry to uninstall, then remove that SDK tree.
+
+## Apple Silicon native bindings
+
+SDKs with the native installer include the bundled `moi-foreign` generator.
+Use trusted sources only. From a project with `moislang.properties` and
+an existing source directory, run `mpkg install --native c MathApi math.c`.
+The other language names are `cpp` and `rust`. Installation prints the Moi
+import and object path. Use Xcode command line tools and, for Rust, an
+installed Rust compiler. This preview supports a checked subset of source
+declarations. Follow the generated import and link the reported objects.
+
+```sh
+moil build src/Main.moi -O3 --foreign-abi --emit-asm aarch64-apple-darwin -o app.s
+clang++ app.s MathApi_ffi.c.o -o app
+```

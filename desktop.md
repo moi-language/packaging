@@ -89,3 +89,37 @@ The app and volume use the [Moi mark](https://github.com/moislang/moidoks/blob/2
 The build checks Finder metadata and both command entry points after mounting
 the compressed image read-only. Check label contrast and alignment in Finder
 when changing icon sizes or the standard and Retina backgrounds.
+
+### Apple Silicon native SDK staging
+
+The ARM64 desktop build can combine a new native compiler with the verified
+preview.14 VM client. This path also builds the Moi foreign generator and
+the native installer. Their source revisions come from the selected Moil
+and mpkg commits. The bytecode client stays pinned by revision and SHA-256.
+Set `MOIL_REVISION` for the staging step to pin a later generator
+revision. Staging refuses a change anywhere in the bootstrap source tree.
+The versioned compiler must reproduce its own assembly.
+The desktop installer upgrades both standard launchers as before.
+
+Set `MOIL_REPO` and `MPKG_REPO` to checkouts of the selected revisions of
+`moislang/moil` and `moislang/mpkg`, and `MOIL_SEED` to the matching absolute
+native compiler executable. Set `BASE_SDK` to the extracted
+`Moilang.app/Contents/Resources/moi` from the verified Apple Silicon
+preview.14 DMG. Verify the [published release](https://github.com/moislang/packaging/releases/tag/v0.1.0-preview.14)
+before executing that compiler. The expected DMG SHA-256 is
+`bbd35e715fdb2bed03b05681ff966214fb6fb3dd21e8db89da41d892a526b3f0`.
+Use a fresh SDK output directory. The examples require Xcode command line
+tools, Python 3, Rust and a compatible compiler seed.
+
+```sh
+export MOIL_BUILD_VERSION=0.1.0-preview.15
+bash scripts/build-desktop-compiler.sh build/release
+bash scripts/stage-desktop-arm64.sh "$BASE_SDK" build/release build/moi
+bash scripts/test-desktop-foreign.sh "$BASE_SDK" build/moi
+bash scripts/package-desktop.sh build/moi "$MOIL_BUILD_VERSION" dist
+```
+
+Run the upgrade test with a local Rust toolchain installed. It uses a
+temporary home, runs an existing project offline, installs six local
+native source modules, links them into one executable and checks each
+result. The downloaded desktop image remains unsigned and unnotarized.
