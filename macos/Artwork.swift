@@ -1,4 +1,4 @@
-// Moilang's mark and colors come from moislang/moidoks (mark.svg, site.css).
+// Moilang's mark and colors come from moi-language/moidoks (mark.svg, site.css).
 import AppKit
 
 let arguments = CommandLine.arguments

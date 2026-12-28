@@ -14,9 +14,10 @@ works without signing in. Windows uses owner-only NTFS permissions.
 ## Windows
 
 Open the x64 or arm64 MSI, then start a new terminal. The installer adds
-`C:\Program Files\Moislang\SDK\bin` to the machine PATH. If a previous compiler
+`C:\Program Files\Moilang\SDK\bin` to the machine PATH. If a previous compiler
 is first on PATH, check `where.exe moil`.
 
+Older releases used `C:\Program Files\Moislang\SDK\bin`. The SDK keeps its original WinGet identifier for upgrades.
 For WinGet, download the matching `Moislang.SDK-x64.yaml` or
 `Moislang.SDK-arm64.yaml` from this release. With local manifests enabled, run
 `winget install --manifest .\Moislang.SDK-x64.yaml` (substitute arm64 on ARM).
@@ -85,7 +86,7 @@ Use the extracted, verified SDK for the host architecture. The build creates a
 temporary environment for the hash-pinned disk image tools. To build offline,
 set `PIP_NO_INDEX=1` and point `PIP_FIND_LINKS` at the corresponding wheels.
 
-The app and volume use the [Moi mark](https://github.com/moislang/moidoks/blob/23af045cabb567bc19fbfd11680641cad1a6dbb4/mark.svg).
+The app and volume use the [Moi mark](https://github.com/moi-language/moidoks/blob/23af045cabb567bc19fbfd11680641cad1a6dbb4/mark.svg).
 The build checks Finder metadata and both command entry points after mounting
 the compressed image read-only. Check label contrast and alignment in Finder
 when changing icon sizes or the standard and Retina backgrounds.

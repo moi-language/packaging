@@ -1,0 +1,25 @@
+# yaml-language-server: $schema=https://aka.ms/winget-manifest.defaultLocale.1.6.0.schema.json
+# Template: the release workflow replaces {{VERSION}} (docs/decisions/ADR-0010).
+PackageIdentifier: Moilang.Compiler
+PackageVersion: {{VERSION}}
+PackageLocale: en-US
+Publisher: Moilang
+PublisherUrl: https://github.com/moi-language
+PublisherSupportUrl: https://github.com/moi-language/moil/issues
+PackageName: Moi Compiler
+PackageUrl: https://github.com/moi-language/moil
+License: Apache-2.0
+LicenseUrl: https://github.com/moi-language/moil/blob/master/LICENSE
+ShortDescription: Moi compiler written in Moi (experimental).
+Description: >-
+  moil compiles a restricted subset of Moi to SnBC images and runs them.
+  It is an experimental bootstrap compiler, not a drop-in replacement for
+  earlier Moi tools.
+Moniker: moil
+Tags:
+  - compiler
+  - programming-language
+  - moilang
+ReleaseNotesUrl: https://github.com/moi-language/moil/releases/tag/v{{VERSION}}
+ManifestType: defaultLocale
+ManifestVersion: 1.6.0

@@ -21,7 +21,7 @@ $msi = Join-Path (Resolve-Path $OutDir) "Moilang-$Version-windows-$Architecture.
 if ($LASTEXITCODE) { throw 'WiX build failed' }
 if ($TestInstall) {
     if ($env:GITHUB_ACTIONS -ne 'true') { throw 'Install tests require a clean CI runner' }
-    $bin = Join-Path $env:ProgramFiles 'Moislang\SDK\bin'
+    $bin = Join-Path $env:ProgramFiles 'Moilang\SDK\bin'
     if (Test-Path $bin) { throw 'Already installed' }
     function Invoke-Msi([string]$action) {
         $process = Start-Process msiexec.exe -ArgumentList "$action `"$msi`" /quiet /norestart" -WindowStyle Hidden -Wait -PassThru

@@ -28,12 +28,17 @@ compiler=$(absolute "${MOIL_REPO:-$root/build/moil}")
 revision=$(git -C "$compiler" rev-parse HEAD)
 pin=$(cat "$root/mpkg.revision")
 library="$compiler/bootstrap/library"
-libVersion=$(sed -n 's/^project.version *= *//p' "$library/moislang.properties")
+properties=moilang.properties
+# Package the metadata tracked by the pinned compiler, including old releases.
+if ! git -C "$compiler" ls-files --error-unmatch "bootstrap/library/$properties" >/dev/null 2>&1; then
+    properties=moislang.properties
+fi
+libVersion=$(sed -n 's/^project.version *= *//p' "$library/$properties")
 cd "$work"
 export TEMP="$(pwd -W 2>/dev/null || pwd -P)"
 export TMP="$TEMP" TMPDIR="$work"
 unset MOIL_LIBRARY_ROOT MOIL_RUNTIME_ROOT
-git -C "$compiler" ls-files -- 'bootstrap/library/*.moi' bootstrap/library/moislang.properties |
+git -C "$compiler" ls-files -- 'bootstrap/library/*.moi' "bootstrap/library/$properties" |
     sed 's|^bootstrap/library/||' | sort > sources
 "$cli" build "$root/sdk/Main.moi" -o sdk.mlbc
 tool() { "$cli" sdk.mlbc run "$1" "$version" "$host" "$revision" "$pin" "$libVersion"; }

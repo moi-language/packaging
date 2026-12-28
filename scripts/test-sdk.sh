@@ -60,7 +60,9 @@ test "$status" = 42
 # A legacy compiler archive can still be checked independently of MON.
 if [ -f "${MOIL_REPO:-.}/bootstrap/src/project/MonSource.moi" ]; then
     mkdir -p provider/math
-    printf 'root.package=provider\n' > provider/moislang.properties
+    properties=moilang.properties
+    if [ ! -f "$sdk/moi/bin/moil-dist/$version/library/$properties" ]; then properties=moislang.properties; fi
+    printf 'root.package=provider\n' > "provider/$properties"
     cat >provider/math/Answer.moi <<'MOI'
 package provider.math
 public class Answer {

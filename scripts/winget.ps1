@@ -6,18 +6,18 @@ foreach ($arch in 'x64','arm64') {
     $sha = (Get-FileHash -LiteralPath (Join-Path $OutDir $name) -Algorithm SHA256).Hash
     $installer = @"
   - Architecture: $arch
-    InstallerUrl: https://github.com/moislang/packaging/releases/download/v$Version/$name
+    InstallerUrl: https://github.com/moi-language/packaging/releases/download/v$Version/$name
     InstallerSha256: $sha
 "@
     @"
 PackageIdentifier: Moislang.SDK
 PackageVersion: $Version
 PackageLocale: en-US
-Publisher: Moislang
+Publisher: Moilang
 PackageName: Moilang SDK
 License: Apache-2.0
 ShortDescription: Moi compiler and package manager
-PackageUrl: https://github.com/moislang/packaging
+PackageUrl: https://github.com/moi-language/packaging
 InstallerType: wix
 Scope: machine
 UpgradeBehavior: install
