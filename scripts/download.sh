@@ -4,7 +4,7 @@
 set -euo pipefail
 case "$1" in
     compiler) name=moil; base=${MOIL_DOWNLOAD_BASE:-https://github.com/moi-language/moil/releases/download} ;;
-    sdk) name=moi; base=${MOI_SDK_BASE:-https://github.com/moi-language/packaging/releases/download} ;;
+    sdk) name=moi; base=${MOI_SDK_BASE:-https://github.com/moi-language/moil/releases/download} ;;
     *) exit 2 ;;
 esac
 version=$2
@@ -13,7 +13,7 @@ digest=$4
 [[ $version =~ ^[0-9]+\.[0-9]+\.[0-9]+(-[a-zA-Z0-9.-]+)?$ && $digest =~ ^[0-9a-f]{64}$ ]]
 case "$platform" in
     windows-x86_64|windows-aarch64) suffix=zip ;;
-    linux-x86_64|darwin-x86_64|darwin-aarch64) suffix=tar.gz ;;
+    linux-aarch64|linux-x86_64|darwin-x86_64|darwin-aarch64) suffix=tar.gz ;;
     *) exit 2 ;;
 esac
 file="$name-$version-$platform.$suffix"

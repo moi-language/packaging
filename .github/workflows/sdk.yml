@@ -33,7 +33,7 @@ jobs:
           for script in scripts/*.sh mpkg moil.sh; do bash -n "$script"; done
           mkdir build/cli
           cd build/cli
-          bash ../../scripts/download.sh compiler 0.1.0-preview.10 linux-x86_64 e6fe73b0f0f00c5ca66ed1e797b3893bd8c3ca0be244937cf6206e5e0f6e3c2f
+          bash ../../scripts/download.sh compiler 0.1.0-preview.15 linux-x86_64 f449e9c6e66d634b093518c4f941df8ab7ac741e45af3c23109a3ca1e7054f31
           tar -xzf moil-*.tar.gz
           cd ../..
           export MOIL_LIBRARY_ROOT="$PWD/build/moil/bootstrap/library"

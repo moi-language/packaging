@@ -1,7 +1,7 @@
 # Moilang SDK downloads
 
 Each installer includes both `moil` and `mpkg`. Choose one download for your machine.
-Compare the SHA-256 with `SHA256SUMS` before opening it. The preview packages
+Compare the SHA-256 with `SHA256SUMS` (`SHA256SUMS-desktop` for preview.15) before opening it. The preview packages
 are unsigned and the macOS application is not notarized.
 
 ## GitHub sign-in
@@ -34,7 +34,7 @@ Run `moilang-install` in that window to install both commands for your user.
 You can also use `/Applications/Moilang.app/Contents/MacOS/Moilang install`
 from a regular terminal.
 
-## Linux x86_64
+## Linux x86_64 and ARM64
 
 Download the AppImage into an empty folder. Run the following commands there.
 

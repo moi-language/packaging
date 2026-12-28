@@ -99,7 +99,7 @@ EOF
     hdiutil detach "$PWD/mount"
     trap 'rm -rf "$work"' EXIT
     ;;
-  Linux-x86_64)
+  Linux-x86_64|Linux-aarch64)
     mkdir AppDir
     cp -R "$sdk" AppDir/moi
     cp "$root/scripts/install-desktop.sh" AppDir/
@@ -128,11 +128,16 @@ EOF
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><rect width="64" height="64" rx="14" fill="#10344a"/><path d="M14 48V16L32 36L50 16V48" fill="none" stroke="#60ebc6" stroke-width="7"/></svg>
 EOF
     ln -s moilang.svg AppDir/.DirIcon
-    curl --proto '=https' --proto-redir '=https' -fsSL --retry 3 -H 'Accept: application/octet-stream' \
-      https://api.github.com/repos/AppImage/type2-runtime/releases/assets/657374641 -o runtime
-    echo '617aa77314d57c8b8e4fae9c3f0b35af7b30d5529cb69e98f64f92510ed98a46  runtime' | sha256sum -c -
+    arch=$(uname -m)
+    case "$arch" in
+      aarch64) digest=9a72a744d221576c9347ec074243acc5c3c7568896b12714e0e82e9f0bf47900 ;;
+      x86_64) digest=617aa77314d57c8b8e4fae9c3f0b35af7b30d5529cb69e98f64f92510ed98a46 ;;
+    esac
+    curl --proto '=https' --proto-redir '=https' -fsSL --retry 3 \
+      "https://github.com/AppImage/type2-runtime/releases/download/continuous/runtime-$arch" -o runtime
+    echo "$digest  runtime" | sha256sum -c -
     mksquashfs AppDir filesystem -root-owned -noappend -comp gzip
-    image="$out/Moilang-$version-linux-x86_64.AppImage"
+    image="$out/Moilang-$version-linux-$arch.AppImage"
     cat runtime filesystem > "$image"
     chmod 755 "$image"
     test "$("$image" --appimage-extract-and-run moil --version)" = "moil $version"
