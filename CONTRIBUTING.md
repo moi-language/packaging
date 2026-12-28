@@ -1,4 +1,4 @@
-# Contributing to Moi · packaging
+# Contributing to Moilang SDK
 
 Follow the [community code of conduct](https://github.com/moi-language/.github/blob/main/CODE_OF_CONDUCT.md).
 Keep existing copyright and license notices. Submit contributions under the terms in [LICENSE](LICENSE).

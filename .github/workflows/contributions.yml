@@ -38,15 +38,15 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
           repository: moi-language/moil
-          ref: a68ed8d3d480866033f53a40757591dce6e1081b
+          ref: feafe4ac26f438c9d4924fa5de455e5f9e663b95
           sparse-checkout: bootstrap/library
           path: build/moil
           persist-credentials: false
       - name: Install verified preview compiler
         run: |
           cd "$RUNNER_TEMP"
-          curl -fsSL --proto '=https' --proto-redir '=https' https://github.com/moi-language/moil/releases/download/v0.1.0-preview.10/moil-0.1.0-preview.10-linux-x86_64.tar.gz -o cli.tgz
-          echo 'e6fe73b0f0f00c5ca66ed1e797b3893bd8c3ca0be244937cf6206e5e0f6e3c2f  cli.tgz' | sha256sum -c -
+          curl -fsSL --proto '=https' --proto-redir '=https' https://github.com/moi-language/moil/releases/download/v0.1.0-preview.15/moil-0.1.0-preview.15-linux-x86_64.tar.gz -o cli.tgz
+          echo 'f449e9c6e66d634b093518c4f941df8ab7ac741e45af3c23109a3ca1e7054f31  cli.tgz' | sha256sum -c -
           tar xzf cli.tgz
           echo "$RUNNER_TEMP" >> "$GITHUB_PATH"
           echo "MOIL_LIBRARY_ROOT=$GITHUB_WORKSPACE/build/moil/bootstrap/library" >> "$GITHUB_ENV"
