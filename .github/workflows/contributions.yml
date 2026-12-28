@@ -37,7 +37,7 @@ jobs:
           persist-credentials: false
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
-          repository: moislang/moil
+          repository: moi-language/moil
           ref: a68ed8d3d480866033f53a40757591dce6e1081b
           sparse-checkout: bootstrap/library
           path: build/moil
@@ -45,7 +45,7 @@ jobs:
       - name: Install verified preview compiler
         run: |
           cd "$RUNNER_TEMP"
-          curl -fsSL --proto '=https' --proto-redir '=https' https://github.com/moislang/moil/releases/download/v0.1.0-preview.10/moil-0.1.0-preview.10-linux-x86_64.tar.gz -o cli.tgz
+          curl -fsSL --proto '=https' --proto-redir '=https' https://github.com/moi-language/moil/releases/download/v0.1.0-preview.10/moil-0.1.0-preview.10-linux-x86_64.tar.gz -o cli.tgz
           echo 'e6fe73b0f0f00c5ca66ed1e797b3893bd8c3ca0be244937cf6206e5e0f6e3c2f  cli.tgz' | sha256sum -c -
           tar xzf cli.tgz
           echo "$RUNNER_TEMP" >> "$GITHUB_PATH"

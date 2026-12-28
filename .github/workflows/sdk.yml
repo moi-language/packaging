@@ -18,13 +18,13 @@ jobs:
           done
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
-          repository: moislang/moil
+          repository: moi-language/moil
           ref: ${{ steps.pins.outputs.moil }}
           path: build/moil
           persist-credentials: false
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
-          repository: moislang/mpkg
+          repository: moi-language/mpkg
           ref: ${{ steps.pins.outputs.mpkg }}
           path: build/mpkg
           persist-credentials: false

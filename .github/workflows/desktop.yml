@@ -63,7 +63,7 @@ jobs:
           suffix=tar.gz
           if [[ $HOST == windows-* ]]; then suffix=zip; fi
           file="moi-$VERSION-$HOST.$suffix"
-          repo=moislang/moil
+          repo=moi-language/moil
           sha=$(gh release view "v$VERSION" -R "$repo" --json assets --jq ".assets[] | select(.name == \"$file\") | .digest")
           [[ $sha =~ ^sha256:[a-f0-9]{64}$ ]]
           gh release download "v$VERSION" -R "$repo" -p "$file"

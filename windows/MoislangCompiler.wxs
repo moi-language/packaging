@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!--
-  Windows installer for the Moislang Compiler (command: moil) (WiX v5, docs/decisions/ADR-0010).
+  Windows installer for the Moi Compiler (command: moil) (WiX v5, docs/decisions/ADR-0010).
   Build: wix build MoislangCompiler.wxs -arch x64 -d Version=X.Y.Z[.N] -d SourceDir=<stage> -o moil.msi
   SourceDir is the absolute stage path containing moil.exe, moil.ps1,
   moil-dist, LICENSE.txt and NOTICE.txt.
@@ -10,8 +10,8 @@
 -->
 <Wix xmlns="http://wixtoolset.org/schemas/v4/wxs">
   <Package
-      Name="Moislang Compiler"
-      Manufacturer="Moislang"
+      Name="Moi Compiler"
+      Manufacturer="Moilang"
       Version="$(var.Version)"
       UpgradeCode="{A46D830D-A031-4CC5-953B-74B5657367D0}"
       Scope="perMachine"
@@ -20,11 +20,11 @@
     <!-- MSI compares only MAJOR.MINOR.PATCH for upgrades (the fourth field is
          ignored), so previews of one base version share it. Same-version
          upgrades let a newer preview, or the final release, replace them. -->
-    <MajorUpgrade AllowSameVersionUpgrades="yes" DowngradeErrorMessage="A newer version of the Moislang Compiler is already installed." />
+    <MajorUpgrade AllowSameVersionUpgrades="yes" DowngradeErrorMessage="A newer version of the Moi Compiler is already installed." />
     <MediaTemplate EmbedCab="yes" />
 
-    <Property Id="ARPURLINFOABOUT" Value="https://github.com/moislang/moil" />
-    <Property Id="ARPHELPLINK" Value="https://github.com/moislang/moil/issues" />
+    <Property Id="ARPURLINFOABOUT" Value="https://github.com/moi-language/moil" />
+    <Property Id="ARPHELPLINK" Value="https://github.com/moi-language/moil/issues" />
     <Property Id="ARPNOMODIFY" Value="1" />
 
     <StandardDirectory Id="ProgramFiles64Folder">

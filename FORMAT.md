@@ -9,7 +9,7 @@ version and reports OS, architecture, size, kind and SHA-256. Its
 [installation guide](https://go.dev/doc/install) uses a fresh tree and a
 single bin directory on PATH. Moi uses those conventions with the existing
 Moil host names. Go also defines a [module ZIP protocol](https://go.dev/ref/mod#zip-files).
-SDK archives are separate from the [mpkg source and lock format](https://github.com/moislang/moil/blob/master/docs/package-registry.md).
+SDK archives are separate from the [mpkg source and lock format](https://github.com/moi-language/moil/blob/master/docs/package-registry.md).
 
 | File | Contents |
 | --- | --- |
@@ -60,7 +60,7 @@ reproducing the entire compiler from source is a separate test.
 
 ### Local build and verification
 
-Start with a [pinned client checkout](https://github.com/moislang/moil/blob/master/docs/package-registry.md) and a matching
+Start with a [pinned client checkout](https://github.com/moi-language/moil/blob/master/docs/package-registry.md) and a matching
 standalone CLI archive extracted under `dist/stage`, including its license,
 notice, subset and limitations. The [Moi tool](sdk/Main.moi)
 reads the standalone capability list and emits YAML for both inventories

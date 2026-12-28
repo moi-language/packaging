@@ -3,23 +3,23 @@
 PackageIdentifier: Moislang.Compiler
 PackageVersion: {{VERSION}}
 PackageLocale: en-US
-Publisher: Moislang
-PublisherUrl: https://github.com/moislang
-PublisherSupportUrl: https://github.com/moislang/moil/issues
-PackageName: Moislang Compiler
-PackageUrl: https://github.com/moislang/moil
+Publisher: Moilang
+PublisherUrl: https://github.com/moi-language
+PublisherSupportUrl: https://github.com/moi-language/moil/issues
+PackageName: Moi Compiler
+PackageUrl: https://github.com/moi-language/moil
 License: Apache-2.0
-LicenseUrl: https://github.com/moislang/moil/blob/master/LICENSE
-ShortDescription: Moislang compiler written in Moislang (experimental).
+LicenseUrl: https://github.com/moi-language/moil/blob/master/LICENSE
+ShortDescription: Moi compiler written in Moi (experimental).
 Description: >-
-  moil compiles a restricted subset of Moislang to SnBC images and runs them.
+  moil compiles a restricted subset of Moi to SnBC images and runs them.
   It is an experimental bootstrap compiler, not a drop-in replacement for
-  earlier Moislang tools.
+  earlier Moi tools.
 Moniker: moil
 Tags:
   - compiler
   - programming-language
-  - moislang
-ReleaseNotesUrl: https://github.com/moislang/moil/releases/tag/v{{VERSION}}
+  - moilang
+ReleaseNotesUrl: https://github.com/moi-language/moil/releases/tag/v{{VERSION}}
 ManifestType: defaultLocale
 ManifestVersion: 1.6.0

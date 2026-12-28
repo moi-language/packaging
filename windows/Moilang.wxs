@@ -1,5 +1,5 @@
 <Wix xmlns="http://wixtoolset.org/schemas/v4/wxs">
-  <Package Name="Moilang SDK" Manufacturer="Moislang" Language="1033"
+  <Package Name="Moilang SDK" Manufacturer="Moilang" Language="1033"
            Version="$(var.Version)" Scope="perMachine"
            UpgradeCode="{7140839C-9BDD-4409-BFA5-E4063EA41398}">
     <MajorUpgrade DowngradeErrorMessage="A newer Moilang SDK is installed." />

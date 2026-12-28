@@ -3,8 +3,8 @@
 # by the caller before making the artifact available.
 set -euo pipefail
 case "$1" in
-    compiler) name=moil; base=${MOIL_DOWNLOAD_BASE:-https://github.com/moislang/moil/releases/download} ;;
-    sdk) name=moi; base=${MOI_SDK_BASE:-https://github.com/moislang/packaging/releases/download} ;;
+    compiler) name=moil; base=${MOIL_DOWNLOAD_BASE:-https://github.com/moi-language/moil/releases/download} ;;
+    sdk) name=moi; base=${MOI_SDK_BASE:-https://github.com/moi-language/packaging/releases/download} ;;
     *) exit 2 ;;
 esac
 version=$2

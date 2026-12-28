@@ -2,7 +2,7 @@
 
 ## Download moil and mpkg
 
-Choose an installer from [GitHub Releases](https://github.com/moislang/packaging/releases).
+Choose an installer from [GitHub Releases](https://github.com/moi-language/packaging/releases).
 The [installation guide](desktop.md) covers Windows MSI and WinGet,
 Moilang.app on a macOS disk image, and Linux AppImage. Each contains the full SDK.
 
@@ -26,17 +26,17 @@ This repository owns the SDK builder, YAML manifests, mpkg launchers,
 compiler launcher templates, MSI definition and winget manifests.
 See [SDK usage](sdk.md) and [the format](FORMAT.md).
 
-Use Git checkouts of [Moil](https://github.com/moislang/moil) and
-[mpkg](https://github.com/moislang/mpkg). The compiler checkout supplies
+Use Git checkouts of [Moil](https://github.com/moi-language/moil) and
+[mpkg](https://github.com/moi-language/mpkg). The compiler checkout supplies
 the library and revision for the manifest. The SDK client is pinned in
 `mpkg.revision`. Set `MOIL_REPO` to the compiler checkout, or use
 `build/moil`. The caller provides a staged compiler for the target host
 with its matching library, launcher, license, notice and compiler inventory.
 
 ```sh
-git clone https://github.com/moislang/moil build/moil
+git clone https://github.com/moi-language/moil build/moil
 git -C build/moil checkout --detach "$(cat moil.revision)"
-git clone https://github.com/moislang/mpkg build/mpkg
+git clone https://github.com/moi-language/mpkg build/mpkg
 git -C build/mpkg checkout --detach "$(cat mpkg.revision)"
 export MOIL="$PWD/dist/stage/moil"
 "$MOIL" run sdk/Tests.moi
@@ -48,6 +48,6 @@ The Moil release jobs fetch a pinned checkout of this repository for the
 matching stage. Use `scripts/download.sh compiler VERSION HOST SHA256`
 or `scripts/download.sh sdk VERSION HOST SHA256` for a trusted artifact.
 The independent bases `MOIL_DOWNLOAD_BASE` and `MOI_SDK_BASE` default to
-the GitHub release roots of moislang/moil and moislang/packaging.
+the GitHub release roots of moi-language/moil and moi-language/packaging.
 Override the latter for SDKs still attached to a compiler release.
 Neither setting changes `MOIL_REGISTRY`. No DNS record is required.
