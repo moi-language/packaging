@@ -1,0 +1,135 @@
+name: Complete preview.15 SDK installers
+on:
+  push:
+    branches: [release/desktop-preview15-20]
+    paths: [.github/workflows/complete-preview15.yml]
+permissions:
+  contents: read
+env:
+  VERSION: 0.1.0-preview.15
+concurrency: desktop-0.1.0-preview.15
+jobs:
+  package:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - host: linux-x86_64
+            runner: ubuntu-24.04
+          - host: linux-aarch64
+            runner: ubuntu-24.04-arm
+          - host: darwin-x86_64
+            runner: macos-15-intel
+          - host: darwin-aarch64
+            runner: macos-26
+          - host: windows-x86_64
+            runner: windows-2025
+            arch: x64
+          - host: windows-aarch64
+            runner: windows-11-arm
+            arch: arm64
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 60
+    env:
+      HOST: ${{ matrix.host }}
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - if: runner.os == 'macOS'
+        uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6
+        with:
+          python-version: "3.13"
+      - name: Fetch the exact SDK and verify its release digest
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          [[ $VERSION =~ ^[0-9]+\.[0-9]+\.[0-9]+(-preview\.[0-9]+)?$ ]]
+          suffix=tar.gz
+          if [[ $HOST == windows-* ]]; then suffix=zip; fi
+          file="moi-$VERSION-$HOST.$suffix"
+          repo=moi-language/moil
+          if [[ $HOST == linux-aarch64 ]]; then
+            for attempt in {1..80}; do
+              gh release view "v$VERSION" -R "$repo" --json assets --jq '.assets[].name' | grep -Fx "$file" && break
+              sleep 30
+            done
+          fi
+          sha=$(gh release view "v$VERSION" -R "$repo" --json assets --jq ".assets[] | select(.name == \"$file\") | .digest")
+          [[ $sha =~ ^sha256:[a-f0-9]{64}$ ]]
+          gh release download "v$VERSION" -R "$repo" -p "$file"
+          if command -v sha256sum >/dev/null; then sum=$(sha256sum < "$file"); else sum=$(shasum -a 256 < "$file"); fi
+          [[ ${sum%% *} == ${sha#sha256:} ]]
+          mkdir dist
+          if [[ $suffix != zip ]]; then tar -xzf "$file"; fi
+      - if: runner.os == 'Linux'
+        run: sudo apt-get update -qq && sudo apt-get install -y squashfs-tools
+      - if: runner.os != 'Windows'
+        run: bash scripts/package-desktop.sh moi "$VERSION" dist
+      - if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          Expand-Archive -LiteralPath "moi-$env:VERSION-$env:HOST.zip" -DestinationPath "$PWD/sdk"
+          dotnet tool install --global wix --version 5.0.2
+          if ($LASTEXITCODE) { throw 'WiX installation failed' }
+          ./scripts/package-windows.ps1 -Sdk "$PWD/sdk/moi" -Version $env:VERSION -OutDir "$PWD/dist" -Architecture ${{ matrix.arch }} -TestInstall
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: desktop-${{ matrix.host }}
+          path: |
+            dist/*.msi
+            dist/*.AppImage
+            dist/*.dmg
+          if-no-files-found: error
+
+  publish:
+    needs: package
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          pattern: desktop-*
+          merge-multiple: true
+          path: dist
+      - name: Generate WinGet manifests
+        shell: pwsh
+        run: ./scripts/winget.ps1 -Version $env:VERSION -OutDir "$PWD/dist"
+      - name: Publish verified platform downloads
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          cd dist
+          for target in linux-aarch64.AppImage linux-x86_64.AppImage macOS-arm64.dmg macOS-x86_64.dmg windows-x64.msi windows-arm64.msi; do
+            test -s "Moilang-$VERSION-$target"
+          done
+          release="v$VERSION"
+          repo="$GITHUB_REPOSITORY"
+          original="Moilang-$VERSION-macOS-arm64.dmg"
+          mkdir previous
+          gh release download "$release" -R "$repo" -p "$original" -D previous
+          echo "31a184599814f48bcc31f2647ddcdd15d8b34e6b3a8d860fad976946fe7dcbc6  previous/$original" | sha256sum -c -
+          mv "previous/$original" "$original"
+          sha256sum Moilang-* Moislang.SDK-*.yaml > SHA256SUMS-desktop
+          files=(Moilang-*.AppImage Moilang-*.msi "Moilang-$VERSION-macOS-x86_64.dmg" Moislang.SDK-*.yaml SHA256SUMS-desktop)
+          gh release upload "$release" -R "$repo" "${files[@]}"
+          gh release view "$release" -R "$repo" --json assets --jq '.assets[] | [.name,.digest] | @tsv' > assets
+          for file in "${files[@]}" "$original"; do
+            sum=$(sha256sum < "$file")
+            grep -Fx "$file"$'\t'"sha256:${sum%% *}" assets
+          done
+          gh release view "$release" -R "$repo" --json body --jq .body > previous/notes
+          {
+            cat ../desktop.md
+            echo
+            echo '## Original Apple Silicon release notes'
+            sed '/^This preview targets/d' previous/notes
+          } > notes
+          gh release edit "$release" -R "$repo" --title "Moilang SDK $VERSION" --notes-file notes
