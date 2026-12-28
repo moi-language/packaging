@@ -62,6 +62,8 @@ if [ -f "${MOIL_REPO:-.}/bootstrap/src/project/MonSource.moi" ]; then
     mkdir -p provider/math
     properties=moilang.properties
     if [ ! -f "$sdk/moi/bin/moil-dist/$version/library/$properties" ]; then properties=moislang.properties; fi
+    # The compiler discovers libs/mon.lock through the project manifest.
+    test -s "$properties"
     printf 'root.package=provider\n' > "provider/$properties"
     cat >provider/math/Answer.moi <<'MOI'
 package provider.math
@@ -79,8 +81,14 @@ MOI
     test "$(wc -l < libs/mon.lock)" -eq 1
     printf corrupt > Answer.mlbc
     if client install Answer.mon; then exit 1; fi
+    rm Answer.mon Answer.mlbc
     status=0
     client run --locked --offline || status=$?
     test "$status" = 42
+    # A modified installed dictionary must never fall back to source.
+    pin=$(tr -d '\r\n' < libs/mon.lock)
+    printf corrupt > "libs/$pin.mon"
+    if client build --locked --offline >invalid.log 2>&1; then exit 1; fi
+    grep -Fq MOIL6024 invalid.log
 fi
 echo "SDK smoke passed on $host"

@@ -1,4 +1,4 @@
-# Contributing to Moi · packaging
+# Contributing to Moilang SDK
 
 Follow the [community code of conduct](https://github.com/moi-language/.github/blob/main/CODE_OF_CONDUCT.md).
 Keep existing copyright and license notices. Submit contributions under the terms in [LICENSE](LICENSE).
@@ -13,4 +13,4 @@ moil run sdk/Tests.moi
 
 A maintainer reviews the diff, including workflow edits, dependency sources, checksums and generated files. Check the latest revision and resolve discussions before squash merging through GitHub with a verified signature. Never run untrusted contributions with release credentials. Review bot suggestions independently. Never grant bots merge authority.
 
-Report suspected vulnerabilities privately via [Security Advisories](https://github.com/moi-language/packaging/security/advisories/new). Include the affected revision, impact and minimal reproduction without live credentials. Follow the [security policy](https://github.com/moi-language/.github/blob/main/SECURITY.md).
+Report suspected vulnerabilities privately via [Security Advisories](https://github.com/moi-language/sdk/security/advisories/new). Include the affected revision, impact and minimal reproduction without live credentials. Follow the [security policy](https://github.com/moi-language/.github/blob/main/SECURITY.md).

@@ -1,15 +1,18 @@
 package sdk
+import moilang.library.collections.array.Array
 import sdk.Format
 import moilang.library.io.Console
 import moilang.library.text.Strings
 
 func main(): int {
     let format = Format()
+    let split = format.split(textBytes("a,,b,"),44)
+    if split.len() != 3 || split[0] != "a" || split[1] != "" || split[2] != "b" { return 16 }
     let hosts = format.hosts()
-    if hosts.len() != 5 { return 1 }
+    if hosts.len() != 6 || hosts[2] != "linux-aarch64" { return 1 }
     let release = "1.0.0-preview.1"
     let sha = "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef"
-    var records: string[] = []
+    let builder = Array<string>()
     var i = 0
     while i < hosts.len() {
         let host = hosts[i]
@@ -22,12 +25,14 @@ func main(): int {
         if !Strings.contains(legacy,"/library/moislang.properties\n") { return 14 }
         if format.layout(release,host,["moilang.properties","moislang.properties"]) != "" { return 15 }
         if !Strings.contains(paths,"manifest.yaml\n") || Strings.contains(paths,"manifest.json") { return 3 }
-        records.push(host + " " + sha + " 1234")
+        builder.append(host + " " + sha + " 1234")
         i = i + 1
     }
+    let records = builder.takeElements()
     if !Strings.startsWith(format.catalog(release,records),"prerelease: true\nfiles:\n") { return 4 }
     if format.catalog(release,[records[0],records[0]]) != "" { return 5 }
     if format.catalog(release,["linux-x86_64 " + sha + " -1"]) != "" { return 6 }
+    if format.filename(release,"linux-armv7") != "" { return 17 }
     if format.filename(release,"invalid") != "" { return 7 }
     if format.version("../1.2.3") || format.version("0.01.0") || format.version("1.2.3-") { return 8 }
     if format.safePath("a/../b") || format.safePath("/bad") || format.safePath("c:\\bad") { return 9 }
