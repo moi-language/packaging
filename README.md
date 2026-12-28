@@ -1,8 +1,8 @@
-# Moi packaging
+# Moilang SDK
 
 ## Download moil and mpkg
 
-Choose an installer from [GitHub Releases](https://github.com/moi-language/packaging/releases).
+Choose an installer from [GitHub Releases](https://github.com/moi-language/sdk/releases).
 The [installation guide](desktop.md) covers Windows MSI and WinGet,
 Moilang.app on a macOS disk image, and Linux AppImage. Each contains the full SDK.
 
@@ -48,6 +48,6 @@ The Moil release jobs fetch a pinned checkout of this repository for the
 matching stage. Use `scripts/download.sh compiler VERSION HOST SHA256`
 or `scripts/download.sh sdk VERSION HOST SHA256` for a trusted artifact.
 The independent bases `MOIL_DOWNLOAD_BASE` and `MOI_SDK_BASE` default to
-the GitHub release roots of moi-language/moil and moi-language/packaging.
+the Moil release root for both CLI and SDK archives. Native installers are published in moi-language/sdk.
 Override the latter for SDKs still attached to a compiler release.
 Neither setting changes `MOIL_REGISTRY`. No DNS record is required.

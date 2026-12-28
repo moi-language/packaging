@@ -15,6 +15,7 @@ SDK archives are separate from the [mpkg source and lock format](https://github.
 | --- | --- |
 | `moi-<version>-windows-<arch>.zip` | Windows x86_64 or aarch64 SDK |
 | `moi-<version>-darwin-<arch>.tar.gz` | macOS x86_64 or aarch64 SDK |
+| `moi-<version>-linux-aarch64.tar.gz` | Linux ARM64 SDK |
 | `moi-<version>-linux-x86_64.tar.gz` | Linux x86_64 SDK |
 | `moi-<version>.yaml` | SDK download catalog for this release |
 | `<filename>.sha256` | Lowercase digest, two spaces, basename and LF for each SDK and the catalog |
@@ -30,7 +31,7 @@ carry no signature or independent bootstrap trust claim.
 The catalog has `formatVersion: 1`, `version`, `prerelease`, `moilRevision`,
 `mpkgRevision`, `libraryVersion` and a `files` sequence. Each record has
 `filename`, `kind` (`sdk`), `os`, `arch`, `size` and `sha256`. Select one
-exact OS/architecture pair. A release catalog requires all five SDKs from
+exact OS/architecture pair. A release catalog requires all six SDKs from
 the same revision pair and library version. A local build can list fewer.
 
 ### Archive contents

@@ -19,7 +19,7 @@ permissions:
   contents: read
 env:
   # Pull requests exercise the installers against a known published SDK.
-  VERSION: ${{ github.event_name == 'pull_request' && '0.1.0-preview.14' || inputs.version }}
+  VERSION: ${{ github.event_name == 'pull_request' && '0.1.0-preview.15' || inputs.version }}
 concurrency: desktop-${{ inputs.version || github.ref }}
 
 jobs:
@@ -31,6 +31,8 @@ jobs:
         include:
           - host: linux-x86_64
             runner: ubuntu-24.04
+          - host: linux-aarch64
+            runner: ubuntu-24.04-arm
           - host: darwin-x86_64
             runner: macos-15-intel
           - host: darwin-aarch64
@@ -115,7 +117,7 @@ jobs:
         run: |
           set -euo pipefail
           cd dist
-          for target in linux-x86_64.AppImage macOS-arm64.dmg macOS-x86_64.dmg windows-x64.msi windows-arm64.msi; do
+          for target in linux-aarch64.AppImage linux-x86_64.AppImage macOS-arm64.dmg macOS-x86_64.dmg windows-x64.msi windows-arm64.msi; do
             test -s "Moilang-$VERSION-$target"
           done
           sha256sum Moilang-* Moislang.SDK-*.yaml > SHA256SUMS
