@@ -1,4 +1,5 @@
 package sdk
+import moilang.library.collections.array.Array
 import moilang.library.runtime.files.Files
 import moilang.library.text.Strings
 
@@ -6,18 +7,16 @@ import moilang.library.text.Strings
 // user input is interpolated into a YAML scalar or archive name.
 class Format {
     public method split(data: int[], separator: int): string[] {
-        var result: string[] = []
-        var part: int[] = []
+        let result = Array<string>()
+        let part = Array<int>()
         var i = 0
         while i <= data.len() {
             if i == data.len() || data[i] == separator {
-                if i < data.len() || part.len() > 0 { result.push(bytesText(part)) }
-                var empty: int[] = []
-                part = empty
-            } else { part.push(data[i]) }
+                if i < data.len() || part.count() > 0 { result.append(bytesText(part.takeElements())) }
+            } else { part.append(data[i]) }
             i = i + 1
         }
-        return result
+        return result.takeElements()
     }
 
     public method lines(path: string): string[] {
@@ -152,7 +151,7 @@ class Format {
         var result = "prerelease: false\nfiles:\n"
         if Strings.contains(release,"-") { result = "prerelease: true\nfiles:\n" }
         var i = 0
-        var seen: string[] = []
+        let seen = Array<string>()
         while i < rows.len() {
             let fields = split(textBytes(rows[i]),32)
             if fields.len() != 3 || !hex(fields[1],64) { return "" }
@@ -160,11 +159,11 @@ class Format {
             let name = filename(release,host)
             if name == "" { return "" }
             var j = 0
-            while j < seen.len() {
-                if seen[j] == host { return "" }
+            while j < seen.count() {
+                if seen.at(j,"") == host { return "" }
                 j = j + 1
             }
-            seen.push(host)
+            seen.append(host)
             let size = textBytes(fields[2])
             if size.len() == 0 || size.len() > 9 || size[0] == 48 { return "" }
             j = 0
